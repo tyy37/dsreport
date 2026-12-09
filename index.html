@@ -1,0 +1,1855 @@
+<!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- SheetJS for Real Excel (.xlsx) Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #E7EEE8;
+      color: #2C3A30;
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+    .pt-safe {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+    .pb-safe {
+      padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+    }
+    .bottom-nav-space {
+      padding-bottom: 6.5rem;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes sheetSlideUp {
+      from {
+        transform: translateY(16px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+    .animate-sheet {
+      animation: sheetSlideUp 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="flex justify-center min-h-screen bg-[#E7EEE8] text-[#2C3A30] antialiased">
+
+  <!-- Centered Mobile Shell (responsive on desktop, full-bleed on mobile) -->
+  <div id="app-shell" class="w-full max-w-[480px] sm:max-w-[680px] md:max-w-[760px] min-h-screen bg-[#F4F7F4] relative flex flex-col shadow-xl sm:border-x sm:border-[#D8E2DA] transition-all">
+
+    <!-- Top Sticky Header -->
+    <header class="sticky top-0 z-30 bg-[#F4F7F4]/90 backdrop-blur-md border-b border-[#D8E2DA] px-4 sm:px-6 pt-safe pb-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-[#5E7A65] text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="leaf" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-[17px] font-bold tracking-tight text-[#2C3A30] leading-tight">SageTrack</h1>
+          <p id="header-subtitle" class="text-[11px] font-medium text-[#647568]">Report Operations</p>
+        </div>
+      </div>
+
+      <!-- Cloud Sync Status Pill & Utility Controls -->
+      <div class="flex items-center gap-2">
+        <button id="btn-open-sync" title="Cloud Sync Across Devices" aria-label="Cloud Sync Settings"
+          class="h-9 px-3 rounded-xl bg-white border border-[#D8E2DA] text-[#2C3A30] hover:bg-[#EBF0EC] active:scale-95 transition flex items-center gap-1.5 shadow-2xs">
+          <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <i id="sync-status-icon" data-lucide="cloud" class="w-4 h-4 text-[#5E7A65]"></i>
+          <span id="sync-status-label" class="text-[11px] font-semibold text-[#2C3A30]">Syncing...</span>
+        </button>
+
+        <button id="btn-open-backup" title="Backup & Data" aria-label="Backup and Data Settings"
+          class="w-9 h-9 rounded-xl bg-white border border-[#D8E2DA] text-[#2C3A30] hover:bg-[#EBF0EC] active:scale-95 transition flex items-center justify-center">
+          <i data-lucide="database" class="w-4 h-4 text-[#5E7A65]"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Compact Top Monthly Overview Bar -->
+    <div id="top-monthly-bar" class="bg-white/95 border-b border-[#D8E2DA] px-4 sm:px-6 py-2.5">
+      <div class="flex items-center justify-between mb-1.5">
+        <span id="top-bar-month-label" class="text-[10px] font-bold uppercase tracking-wider text-[#647568]">This Month (Dec 2026)</span>
+        <span class="text-[10px] font-medium text-[#5E7A65]">Live Overview</span>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div class="bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-2.5 py-1.5 text-center">
+          <p class="text-[10px] font-semibold text-[#647568] truncate">Assigned</p>
+          <p id="top-stat-assigned" class="text-sm sm:text-base font-bold text-[#2C3A30] leading-tight mt-0.5">0</p>
+        </div>
+        <div class="bg-[#EBF0EC]/80 border border-[#B9CBBF] rounded-xl px-2.5 py-1.5 text-center">
+          <p class="text-[10px] font-semibold text-[#465E4C] truncate">Submitted</p>
+          <p id="top-stat-submitted" class="text-sm sm:text-base font-bold text-[#5E7A65] leading-tight mt-0.5">0</p>
+        </div>
+        <div class="bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-2.5 py-1.5 text-center">
+          <p class="text-[10px] font-semibold text-[#647568] truncate">Not Submitted</p>
+          <p id="top-stat-pending" class="text-sm sm:text-base font-bold text-[#2C3A30] leading-tight mt-0.5">0</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Scrollable View Container -->
+    <main class="flex-1 px-4 sm:px-6 pt-3.5 bottom-nav-space overflow-y-auto">
+
+      <!-- ========================================================= -->
+      <!-- VIEW 1: REPORTS (ASSIGNED / IN PROGRESS / SUBMITTED)      -->
+      <!-- ========================================================= -->
+      <section id="view-reports" class="space-y-3.5">
+        <!-- Search Input -->
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-[#647568] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="reports-search" type="search" placeholder="Search by Case No., title, or department..."
+            class="w-full bg-white border border-[#D8E2DA] rounded-2xl pl-10 pr-4 py-2.5 text-xs sm:text-sm text-[#2C3A30] placeholder-[#8A9A8E] focus:outline-none focus:border-[#5E7A65] shadow-2xs transition" />
+        </div>
+
+        <!-- Status Filter Pills with Live Counts -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" data-filter="All" class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#5E7A65] text-white shrink-0">
+            All (<span id="count-all">0</span>)
+          </button>
+          <button type="button" data-filter="Assigned" class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-[#D8E2DA] text-[#647568] shrink-0">
+            Assigned (<span id="count-assigned">0</span>)
+          </button>
+          <button type="button" data-filter="In Progress" class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-[#D8E2DA] text-[#647568] shrink-0">
+            In Progress (<span id="count-progress">0</span>)
+          </button>
+          <button type="button" data-filter="Submitted" class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-[#D8E2DA] text-[#647568] shrink-0">
+            Submitted (<span id="count-submitted">0</span>)
+          </button>
+        </div>
+
+        <!-- Reports List Container -->
+        <div id="reports-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <!-- Rendered dynamically via JS -->
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 2: TRACK CASE PROGRESS BY CASE NO.                   -->
+      <!-- ========================================================= -->
+      <section id="view-track" class="hidden space-y-3.5">
+        <div class="bg-white border border-[#D8E2DA] rounded-2xl p-4 shadow-2xs space-y-3">
+          <div>
+            <h2 class="text-sm font-bold text-[#2C3A30]">Track Report Progress</h2>
+            <p class="text-xs text-[#647568]">Enter or tap a Case No. to inspect real-time stage milestones.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <i data-lucide="hash" class="w-4 h-4 text-[#5E7A65] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="track-case-input" type="text" placeholder="e.g. CASE-2026-1042"
+                class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl pl-9 pr-3 py-2.5 text-xs sm:text-sm font-mono font-bold uppercase text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]" />
+            </div>
+            <button id="btn-clear-track" type="button"
+              class="px-3 py-2.5 rounded-xl bg-[#EBF0EC] hover:bg-[#DFE7E1] text-[#2C3A30] text-xs font-semibold transition">
+              Clear
+            </button>
+          </div>
+          <div id="track-quick-chips" class="flex flex-wrap gap-1.5 pt-0.5">
+            <!-- Quick case chips rendered dynamically -->
+          </div>
+        </div>
+
+        <div id="track-result-container">
+          <!-- Tracked case card rendered dynamically -->
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 3: MONTHLY SUMMARY & EXCEL EXPORT                    -->
+      <!-- ========================================================= -->
+      <section id="view-summary" class="hidden space-y-3.5">
+        <!-- Period Selector & Excel Export Header Card -->
+        <div class="bg-white border border-[#D8E2DA] rounded-2xl p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <select id="summary-month" aria-label="Select Month"
+              class="bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs font-semibold text-[#2C3A30] focus:outline-none focus:border-[#5E7A65]">
+              <option value="01">January</option>
+              <option value="02">February</option>
+              <option value="03">March</option>
+              <option value="04">April</option>
+              <option value="05">May</option>
+              <option value="06">June</option>
+              <option value="07">July</option>
+              <option value="08">August</option>
+              <option value="09">September</option>
+              <option value="10">October</option>
+              <option value="11">November</option>
+              <option value="12" selected>December</option>
+            </select>
+            <select id="summary-year" aria-label="Select Year"
+              class="bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs font-semibold text-[#2C3A30] focus:outline-none focus:border-[#5E7A65]">
+              <option value="2025">2025</option>
+              <option value="2026" selected>2026</option>
+              <option value="2027">2027</option>
+            </select>
+          </div>
+
+          <button id="btn-export-excel" type="button"
+            class="px-3.5 py-2 rounded-xl bg-[#5E7A65] hover:bg-[#4D6653] active:scale-95 text-white text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>Export Excel</span>
+          </button>
+        </div>
+
+        <!-- KPI Metrics Grid -->
+        <div id="summary-kpi-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <!-- Completion Progress Breakdown -->
+        <div id="summary-breakdown-card" class="bg-white border border-[#D8E2DA] rounded-2xl p-4 shadow-2xs space-y-3">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <!-- Monthly Case Log -->
+        <div class="space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-[#647568] px-1">Reports in Selected Period</h3>
+          <div id="summary-month-list" class="space-y-2">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Floating "+" Button (Visible on Reports Tab) -->
+    <button id="fab-add-report" aria-label="Create New Report"
+      class="fixed bottom-[86px] right-5 sm:right-[calc(50%-320px)] md:right-[calc(50%-360px)] z-30 h-12 px-4 py-3 rounded-2xl bg-[#5E7A65] hover:bg-[#4D6653] active:scale-95 text-white shadow-lg shadow-[#5E7A65]/30 flex items-center gap-2 transition">
+      <i data-lucide="plus" class="w-5 h-5"></i>
+      <span class="text-sm font-semibold">New Report</span>
+    </button>
+
+    <!-- Frosted-Glass Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 w-full max-w-[480px] sm:max-w-[680px] md:max-w-[760px] z-30 bg-white/90 backdrop-blur-lg border-t border-[#D8E2DA] px-4 pt-2 pb-safe">
+      <div class="grid grid-cols-3 gap-1">
+        <button type="button" data-tab="reports"
+          class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl bg-[#EBF0EC] text-[#2C3A30] font-semibold transition">
+          <i data-lucide="clipboard-list" class="w-4 h-4 mb-0.5 text-[#5E7A65]"></i>
+          <span class="text-[11px]">Reports</span>
+        </button>
+        <button type="button" data-tab="track"
+          class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[#647568] hover:text-[#2C3A30] transition">
+          <i data-lucide="radar" class="w-4 h-4 mb-0.5"></i>
+          <span class="text-[11px]">Track Case</span>
+        </button>
+        <button type="button" data-tab="summary"
+          class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[#647568] hover:text-[#2C3A30] transition">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 mb-0.5"></i>
+          <span class="text-[11px]">Summary</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: REPORT DETAIL & STAGE UPDATE SHEET               -->
+    <!-- ========================================================= -->
+    <div id="modal-detail" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#2C3A30]/40 backdrop-blur-[2px]">
+      <div class="w-full max-w-[480px] max-h-[90vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl border border-[#D8E2DA] p-5 pb-safe animate-sheet shadow-2xl space-y-4">
+        <div class="flex items-start justify-between gap-3 border-b border-[#D8E2DA] pb-3">
+          <div>
+            <span id="detail-case-no" class="text-[11px] font-mono font-bold text-[#5E7A65] bg-[#EBF0EC] px-2.5 py-0.5 rounded-lg">CASE-0000</span>
+            <h3 id="detail-title" class="text-base font-bold text-[#2C3A30] mt-1.5">Report Title</h3>
+            <p id="detail-client" class="text-xs text-[#647568]">Department</p>
+            <p id="detail-dates" class="text-[11px] text-[#647568] mt-1">Assigned • Due</p>
+          </div>
+          <button id="btn-close-detail" type="button" class="w-8 h-8 rounded-full bg-[#F4F7F4] text-[#647568] hover:text-[#2C3A30] flex items-center justify-center shrink-0">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Stage Selector -->
+        <div class="space-y-1.5">
+          <label class="block text-xs font-semibold text-[#2C3A30]">Update Report Status</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-set-status="Assigned" class="status-stage-btn py-2 px-2.5 rounded-xl text-xs font-semibold bg-[#F4F7F4] text-[#647568] border border-[#D8E2DA]">Assigned</button>
+            <button type="button" data-set-status="In Progress" class="status-stage-btn py-2 px-2.5 rounded-xl text-xs font-semibold bg-[#F4F7F4] text-[#647568] border border-[#D8E2DA]">In Progress</button>
+            <button type="button" data-set-status="Submitted" class="status-stage-btn py-2 px-2.5 rounded-xl text-xs font-semibold bg-[#F4F7F4] text-[#647568] border border-[#D8E2DA]">Submitted</button>
+          </div>
+        </div>
+
+        <!-- Add Progress Note -->
+        <div class="space-y-1.5">
+          <label for="detail-new-note" class="block text-xs font-semibold text-[#2C3A30]">Add Milestone Note</label>
+          <div class="flex gap-2">
+            <input id="detail-new-note" type="text" placeholder="Enter field update or review note..."
+              class="flex-1 bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]" />
+            <button id="btn-add-note" type="button"
+              class="px-3.5 py-2 rounded-xl bg-[#5E7A65] hover:bg-[#4D6653] text-white text-xs font-semibold transition">
+              Log
+            </button>
+          </div>
+        </div>
+
+        <!-- Milestone History -->
+        <div class="space-y-1.5">
+          <span class="block text-xs font-semibold text-[#2C3A30]">Activity Timeline</span>
+          <div id="detail-notes-list" class="space-y-2 max-h-40 overflow-y-auto pr-1">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="pt-2 border-t border-[#D8E2DA] flex items-center justify-between gap-2">
+          <button id="btn-detail-delete" type="button"
+            class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Delete</span>
+          </button>
+          <button id="btn-detail-track" type="button"
+            class="px-3.5 py-2 rounded-xl bg-[#EBF0EC] hover:bg-[#DFE7E1] text-[#2C3A30] text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="radar" class="w-3.5 h-3.5 text-[#5E7A65]"></i>
+            <span>Open in Tracker</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: ADD NEW REPORT SHEET                             -->
+    <!-- ========================================================= -->
+    <div id="modal-add" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#2C3A30]/40 backdrop-blur-[2px]">
+      <form id="form-add-report" class="w-full max-w-[480px] max-h-[90vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl border border-[#D8E2DA] p-5 pb-safe animate-sheet shadow-2xl space-y-3.5">
+        <div class="flex items-center justify-between border-b border-[#D8E2DA] pb-3">
+          <div>
+            <h3 class="text-base font-bold text-[#2C3A30]">Create New Report</h3>
+            <p class="text-xs text-[#647568]">Entry syncs automatically across paired devices</p>
+          </div>
+          <button id="btn-close-add" type="button" class="w-8 h-8 rounded-full bg-[#F4F7F4] text-[#647568] hover:text-[#2C3A30] flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="input-case-no" class="block text-[11px] font-semibold text-[#647568] mb-1">Case No.</label>
+            <input id="input-case-no" type="text" required
+              class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs font-mono font-bold uppercase text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]" />
+          </div>
+          <div>
+            <label for="input-status" class="block text-[11px] font-semibold text-[#647568] mb-1">Initial Stage</label>
+            <select id="input-status"
+              class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs font-semibold text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]">
+              <option value="Assigned">Assigned</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Submitted">Submitted</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="input-title" class="block text-[11px] font-semibold text-[#647568] mb-1">Report Title</label>
+          <input id="input-title" type="text" required placeholder="e.g. Monthly Environmental Compliance Review"
+            class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]" />
+        </div>
+
+        <div>
+          <label for="input-client" class="block text-[11px] font-semibold text-[#647568] mb-1">Department / Client</label>
+          <input id="input-client" type="text" required placeholder="e.g. Civic Infrastructure Dept."
+            class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="input-assigned-date" class="block text-[11px] font-semibold text-[#647568] mb-1">Assigned Date</label>
+            <input id="input-assigned-date" type="date" required
+              class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]" />
+          </div>
+          <div>
+            <label for="input-due-date" class="block text-[11px] font-semibold text-[#647568] mb-1">Due Date</label>
+            <input id="input-due-date" type="date"
+              class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]" />
+          </div>
+        </div>
+
+        <div>
+          <label for="input-note" class="block text-[11px] font-semibold text-[#647568] mb-1">Initial Note (Optional)</label>
+          <input id="input-note" type="text" placeholder="Add kickoff instructions or scope notes..."
+            class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]" />
+        </div>
+
+        <button type="submit"
+          class="w-full py-2.5 rounded-xl bg-[#5E7A65] hover:bg-[#4D6653] active:scale-[0.99] text-white text-xs font-semibold shadow-sm transition">
+          Save & Sync Report
+        </button>
+      </form>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: BACKUP & DATA MANAGEMENT                         -->
+    <!-- ========================================================= -->
+    <div id="modal-backup" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#2C3A30]/40 backdrop-blur-[2px]">
+      <div class="w-full max-w-[480px] bg-white rounded-t-3xl sm:rounded-3xl border border-[#D8E2DA] p-5 pb-safe animate-sheet shadow-2xl space-y-3.5">
+        <div class="flex items-center justify-between border-b border-[#D8E2DA] pb-3">
+          <div>
+            <h3 class="text-base font-bold text-[#2C3A30]">Data & Backup Tools</h3>
+            <p class="text-xs text-[#647568]">Export JSON archive, restore records, or reset sample data</p>
+          </div>
+          <button id="btn-close-backup" type="button" class="w-8 h-8 rounded-full bg-[#F4F7F4] text-[#647568] hover:text-[#2C3A30] flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="space-y-2.5">
+          <button id="btn-export-json" type="button"
+            class="w-full py-3 px-4 rounded-xl bg-[#F4F7F4] hover:bg-[#EBF0EC] border border-[#D8E2DA] text-left flex items-center justify-between transition">
+            <div class="flex items-center gap-3">
+              <i data-lucide="download" class="w-4 h-4 text-[#5E7A65]"></i>
+              <div>
+                <p class="text-xs font-semibold text-[#2C3A30]">Download JSON Backup</p>
+                <p class="text-[11px] text-[#647568]">Save a full snapshot of all reports</p>
+              </div>
+            </div>
+          </button>
+
+          <label class="w-full py-3 px-4 rounded-xl bg-[#F4F7F4] hover:bg-[#EBF0EC] border border-[#D8E2DA] text-left flex items-center justify-between cursor-pointer transition">
+            <div class="flex items-center gap-3">
+              <i data-lucide="upload" class="w-4 h-4 text-[#5E7A65]"></i>
+              <div>
+                <p class="text-xs font-semibold text-[#2C3A30]">Restore from JSON File</p>
+                <p class="text-[11px] text-[#647568]">Import and sync backup across devices</p>
+              </div>
+            </div>
+            <input id="input-import-json" type="file" accept="application/json" class="hidden" />
+          </label>
+
+          <button id="btn-reset-demo" type="button"
+            class="w-full py-3 px-4 rounded-xl bg-rose-50/70 hover:bg-rose-50 border border-rose-200 text-left flex items-center justify-between transition">
+            <div class="flex items-center gap-3">
+              <i data-lucide="rotate-ccw" class="w-4 h-4 text-rose-600"></i>
+              <div>
+                <p class="text-xs font-semibold text-rose-800">Reset Demo Sample Data</p>
+                <p class="text-[11px] text-rose-600">Restore default Oct–Dec 2026 cases</p>
+              </div>
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 4: CLOUD SYNC & CROSS-DEVICE PAIRING                -->
+    <!-- ========================================================= -->
+    <div id="modal-sync" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#2C3A30]/40 backdrop-blur-[2px]">
+      <div class="w-full max-w-[480px] bg-white rounded-t-3xl sm:rounded-3xl border border-[#D8E2DA] p-5 pb-safe animate-sheet shadow-2xl space-y-4">
+        <div class="flex items-center justify-between border-b border-[#D8E2DA] pb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-[#EBF0EC] text-[#5E7A65] flex items-center justify-center">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-[#2C3A30]">Cloud Sync & Devices</h3>
+              <p id="sync-modal-subtitle" class="text-xs text-[#647568]">Real-time mobile & computer sync</p>
+            </div>
+          </div>
+          <button id="btn-close-sync" class="w-8 h-8 rounded-full bg-[#F4F7F4] text-[#647568] hover:text-[#2C3A30] flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Live Connection Banner -->
+        <div id="sync-connection-card" class="bg-[#F4F7F4] border border-[#D8E2DA] rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#647568]">Sync Status</span>
+            <span id="sync-modal-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EBF0EC] text-[#5E7A65]">Connecting...</span>
+          </div>
+          <p id="sync-modal-desc" class="text-xs text-[#2C3A30] leading-relaxed">
+            Pair your phone and computer using the same Workspace Sync Code below to view and update reports in real time.
+          </p>
+          <div class="pt-1 flex items-center justify-between text-[11px] text-[#647568] border-t border-[#D8E2DA]/70">
+            <span>Device ID:</span>
+            <span id="sync-device-uid" class="font-mono text-[10px] text-[#2C3A30] truncate max-w-[210px]">Authenticating...</span>
+          </div>
+        </div>
+
+        <!-- Active Workspace Sync Code -->
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold text-[#2C3A30]">Current Workspace Sync Code</label>
+          <div class="flex items-center gap-2">
+            <div class="flex-1 bg-[#EBF0EC]/80 border border-[#B9CBBF] rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+              <span id="current-workspace-code" class="text-sm font-bold tracking-wider text-[#2C3A30] font-mono">SAGE-DEFAULT</span>
+              <span class="text-[10px] font-semibold text-[#5E7A65] bg-white px-2 py-0.5 rounded-md border border-[#D8E2DA]">Active</span>
+            </div>
+            <button id="btn-copy-sync-code" type="button" title="Copy Sync Code"
+              class="px-3.5 py-2.5 rounded-xl bg-[#5E7A65] hover:bg-[#4D6653] active:scale-95 text-white text-xs font-semibold flex items-center gap-1.5 transition shrink-0">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Copy</span>
+            </button>
+          </div>
+          <p class="text-[11px] text-[#647568]">
+            Open SageTrack on your computer or iPhone, tap the Cloud button, and enter this exact code to link both devices.
+          </p>
+        </div>
+
+        <!-- Switch or Join Another Workspace Code -->
+        <div class="pt-2 border-t border-[#D8E2DA] space-y-2">
+          <label for="input-join-workspace" class="block text-xs font-semibold text-[#2C3A30]">Link Another Device / Change Code</label>
+          <div class="flex gap-2">
+            <input id="input-join-workspace" type="text" placeholder="e.g. SAGE-8492"
+              class="flex-1 bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs font-bold font-mono uppercase text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]" />
+            <button id="btn-join-workspace" type="button"
+              class="px-3.5 py-2 rounded-xl bg-[#2C3A30] hover:bg-[#3F5245] active:scale-95 text-white text-xs font-semibold transition">
+              Connect
+            </button>
+            <button id="btn-generate-workspace" type="button" title="Generate New Private Sync Code"
+              class="px-3 py-2 rounded-xl bg-[#EBF0EC] hover:bg-[#DFE7E1] text-[#5E7A65] border border-[#D8E2DA] text-xs font-semibold transition">
+              New Code
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Custom Non-Blocking Toast Notification -->
+    <div id="toast-banner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[60] bg-[#2C3A30] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 transition">
+      <i data-lucide="check-circle" class="w-4 h-4 text-[#7D9B84]"></i>
+      <span id="toast-message">Action completed</span>
+    </div>
+
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION LOGIC (STATE, FIREBASE SYNC & EXCEL EXPORT)   -->
+  <!-- ========================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot,
+      collection
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    (function () {
+      // =========================================================
+      // FIREBASE CLOUD SYNC INITIALIZATION
+      // =========================================================
+      const appId = typeof __app_id !== 'undefined' ? __app_id : 'sagetrack-default-app';
+      let firebaseConfig = null;
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          firebaseConfig = typeof __firebase_config === 'string'
+            ? JSON.parse(__firebase_config)
+            : __firebase_config;
+        }
+      } catch (e) {
+        console.warn('Firebase config parse warning:', e);
+      }
+
+      let db = null;
+      let auth = null;
+      let currentUser = null;
+      let unsubscribeSnapshot = null;
+      let cloudConnected = false;
+
+      // Workspace Sync Code allows instant cross-device pairing between mobile & computer
+      const WORKSPACE_STORAGE_KEY = 'sagetrack_workspace_code_v1';
+      function getInitialWorkspaceCode() {
+        const params = new URLSearchParams(window.location.search);
+        const urlCode = params.get('sync');
+        if (urlCode && urlCode.trim()) {
+          const cleaned = sanitizeWorkspaceCode(urlCode);
+          return cleaned;
+        }
+        return 'SAGE-TEAM01';
+      }
+
+      function sanitizeWorkspaceCode(raw) {
+        return String(raw || '')
+          .trim()
+          .toUpperCase()
+          .replace(/[^A-Z0-9_-]/g, '')
+          .slice(0, 24) || 'SAGE-TEAM01';
+      }
+
+      let workspaceCode = getInitialWorkspaceCode();
+
+      function updateSyncUI(state, detailText) {
+        const dot = document.getElementById('sync-status-dot');
+        const label = document.getElementById('sync-status-label');
+        const badge = document.getElementById('sync-modal-badge');
+        const desc = document.getElementById('sync-modal-desc');
+        const codeDisplay = document.getElementById('current-workspace-code');
+
+        if (codeDisplay) codeDisplay.textContent = workspaceCode;
+
+        if (state === 'synced') {
+          cloudConnected = true;
+          if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          if (label) label.textContent = 'Synced';
+          if (badge) {
+            badge.textContent = 'Cloud Synced';
+            badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#5E7A65] text-white';
+          }
+          if (desc) {
+            desc.textContent = detailText || `Live synced with Workspace "${workspaceCode}". Changes made on your phone or computer appear automatically.`;
+          }
+        } else if (state === 'syncing') {
+          if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+          if (label) label.textContent = 'Syncing...';
+          if (badge) {
+            badge.textContent = 'Syncing...';
+            badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+          }
+        } else {
+          cloudConnected = false;
+          if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+          if (label) label.textContent = 'Local Only';
+          if (badge) {
+            badge.textContent = 'Offline / Local';
+            badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700';
+          }
+          if (desc) {
+            desc.textContent = detailText || 'Cloud server unavailable in this preview environment. Changes are preserved in session memory.';
+          }
+        }
+      }
+
+      // Realistic pre-populated sample dataset across Oct, Nov, and Dec 2026
+      const DEFAULT_REPORTS = [
+        {
+          id: 'rep-101',
+          caseNo: 'CASE-2026-1042',
+          title: 'Q4 Structural Integrity & Safety Inspection',
+          client: 'Civic Infrastructure Dept.',
+          assignedDate: '2026-12-01',
+          dueDate: '2026-12-14',
+          status: 'In Progress',
+          notes: [
+            { date: '2026-12-01 09:30', text: 'Case assigned to field assessment team.', stage: 'Assigned' },
+            { date: '2026-12-05 14:15', text: 'On-site structural laser scan completed; drafting findings.', stage: 'In Progress' }
+          ]
+        },
+        {
+          id: 'rep-102',
+          caseNo: 'CASE-2026-1045',
+          title: 'Harbor District Water Quality Assessment',
+          client: 'Environmental Protection Bureau',
+          assignedDate: '2026-12-03',
+          dueDate: '2026-12-18',
+          status: 'Assigned',
+          notes: [
+            { date: '2026-12-03 10:00', text: 'Sampling schedule issued and lab kits prepared.', stage: 'Assigned' }
+          ]
+        },
+        {
+          id: 'rep-103',
+          caseNo: 'CASE-2026-1039',
+          title: 'Annual Green Building Energy Audit',
+          client: 'Sustainability Office',
+          assignedDate: '2026-12-02',
+          dueDate: '2026-12-08',
+          status: 'Submitted',
+          notes: [
+            { date: '2026-12-02 08:45', text: 'Audit scope approved.', stage: 'Assigned' },
+            { date: '2026-12-04 16:20', text: 'HVAC & solar telemetry analyzed.', stage: 'In Progress' },
+            { date: '2026-12-08 11:10', text: 'Final signed PDF & telemetry sheets submitted.', stage: 'Submitted' }
+          ]
+        },
+        {
+          id: 'rep-104',
+          caseNo: 'CASE-2026-1048',
+          title: 'North Corridor Traffic Flow Optimization Study',
+          client: 'Transport & Mobility Division',
+          assignedDate: '2026-12-06',
+          dueDate: '2026-12-22',
+          status: 'In Progress',
+          notes: [
+            { date: '2026-12-06 11:00', text: 'Peak-hour camera datasets received.', stage: 'Assigned' },
+            { date: '2026-12-09 09:40', text: 'Signal timing simulation running at 70% completion.', stage: 'In Progress' }
+          ]
+        },
+        {
+          id: 'rep-105',
+          caseNo: 'CASE-2026-1051',
+          title: 'Public Park Botanical Preservation Review',
+          client: 'Parks & Horticulture Authority',
+          assignedDate: '2026-12-07',
+          dueDate: '2026-12-28',
+          status: 'Assigned',
+          notes: [
+            { date: '2026-12-07 15:00', text: 'Awaiting arborist site walk-through.', stage: 'Assigned' }
+          ]
+        },
+        {
+          id: 'rep-106',
+          caseNo: 'CASE-2026-1028',
+          title: 'November Municipal Solar Grid Performance',
+          client: 'Energy & Utilities Board',
+          assignedDate: '2026-11-04',
+          dueDate: '2026-11-20',
+          status: 'Submitted',
+          notes: [
+            { date: '2026-11-04 09:00', text: 'Assigned for monthly yield reconciliation.', stage: 'Assigned' },
+            { date: '2026-11-12 13:30', text: 'Substation inverter logs verified.', stage: 'In Progress' },
+            { date: '2026-11-19 17:05', text: 'Submitted to Energy Board directorate.', stage: 'Submitted' }
+          ]
+        },
+        {
+          id: 'rep-107',
+          caseNo: 'CASE-2026-1031',
+          title: 'Westside Community Clinic Accessibility Audit',
+          client: 'Public Health Facilities',
+          assignedDate: '2026-11-10',
+          dueDate: '2026-11-28',
+          status: 'Submitted',
+          notes: [
+            { date: '2026-11-10 10:15', text: 'Assigned accessibility checklist.', stage: 'Assigned' },
+            { date: '2026-11-27 16:00', text: 'Compliance report finalized and submitted.', stage: 'Submitted' }
+          ]
+        },
+        {
+          id: 'rep-108',
+          caseNo: 'CASE-2026-1034',
+          title: 'Stormwater Drainage Capacity Evaluation',
+          client: 'Civic Infrastructure Dept.',
+          assignedDate: '2026-11-18',
+          dueDate: '2026-12-12',
+          status: 'In Progress',
+          notes: [
+            { date: '2026-11-18 09:20', text: 'Hydrological modeling initiated.', stage: 'Assigned' },
+            { date: '2026-11-29 14:50', text: 'Peer review of culvert flow calculations underway.', stage: 'In Progress' }
+          ]
+        },
+        {
+          id: 'rep-109',
+          caseNo: 'CASE-2026-1014',
+          title: 'October Heritage Facade Conservation Report',
+          client: 'Urban Planning Division',
+          assignedDate: '2026-10-05',
+          dueDate: '2026-10-24',
+          status: 'Submitted',
+          notes: [
+            { date: '2026-10-05 09:00', text: 'Photogrammetry survey assigned.', stage: 'Assigned' },
+            { date: '2026-10-23 15:45', text: 'Submitted archival dossier.', stage: 'Submitted' }
+          ]
+        },
+        {
+          id: 'rep-110',
+          caseNo: 'CASE-2026-1019',
+          title: 'Commercial Recycling Logistics Benchmark',
+          client: 'Environmental Protection Bureau',
+          assignedDate: '2026-10-14',
+          dueDate: '2026-10-30',
+          status: 'Submitted',
+          notes: [
+            { date: '2026-10-14 11:20', text: 'Vendor manifest collection started.', stage: 'Assigned' },
+            { date: '2026-10-29 12:10', text: 'Final benchmark report submitted.', stage: 'Submitted' }
+          ]
+        }
+      ];
+
+      // Application State (In-memory state synchronized with Firestore)
+      let reports = JSON.parse(JSON.stringify(DEFAULT_REPORTS));
+      let activeTab = 'reports';
+      let activeStatusFilter = 'All';
+      let searchQuery = '';
+      let selectedReportId = null;
+      let trackedCaseQuery = 'CASE-2026-1042';
+      let selectedSummaryMonth = '2026-12';
+      let pendingDeleteConfirm = false;
+
+      // Firestore collection path helper (Mandatory Rule 1: /artifacts/{appId}/public/data/{collectionName})
+      function getWorkspaceCollectionRef() {
+        return collection(db, 'artifacts', appId, 'public', 'data', `reports_${workspaceCode}`);
+      }
+
+      function getReportDocRef(reportId) {
+        return doc(db, 'artifacts', appId, 'public', 'data', `reports_${workspaceCode}`, reportId);
+      }
+
+      // Sync a single report to Firestore
+      async function syncReportToCloud(reportObj) {
+        if (!db || !currentUser) return;
+        try {
+          updateSyncUI('syncing');
+          await setDoc(getReportDocRef(reportObj.id), {
+            ...reportObj,
+            updatedAt: Date.now(),
+            updatedBy: currentUser.uid
+          });
+          updateSyncUI('synced');
+        } catch (err) {
+          console.error('Error syncing report to cloud:', err);
+          updateSyncUI('offline', 'Sync error occurred. Retrying on next edit.');
+        }
+      }
+
+      // Delete a single report from Firestore
+      async function deleteReportFromCloud(reportId) {
+        if (!db || !currentUser) return;
+        try {
+          updateSyncUI('syncing');
+          await deleteDoc(getReportDocRef(reportId));
+          updateSyncUI('synced');
+        } catch (err) {
+          console.error('Error deleting report from cloud:', err);
+        }
+      }
+
+      // Seed default sample reports into a brand-new empty cloud workspace
+      async function seedWorkspaceIfEmpty() {
+        if (!db || !currentUser) return;
+        for (const item of DEFAULT_REPORTS) {
+          await setDoc(getReportDocRef(item.id), {
+            ...item,
+            updatedAt: Date.now(),
+            updatedBy: currentUser.uid
+          });
+        }
+      }
+
+      // Subscribe to real-time Firestore updates for the active Workspace Code
+      function subscribeToWorkspace() {
+        if (!db || !currentUser) return;
+
+        if (unsubscribeSnapshot) {
+          unsubscribeSnapshot();
+          unsubscribeSnapshot = null;
+        }
+
+        updateSyncUI('syncing');
+        let initialCheckDone = false;
+
+        unsubscribeSnapshot = onSnapshot(
+          getWorkspaceCollectionRef(),
+          async (snapshot) => {
+            if (snapshot.empty && !initialCheckDone) {
+              initialCheckDone = true;
+              // Populate workspace with starter records so user immediately has data across devices
+              await seedWorkspaceIfEmpty();
+              return;
+            }
+            initialCheckDone = true;
+
+            const cloudItems = [];
+            snapshot.forEach((docSnap) => {
+              const data = docSnap.data();
+              if (data && data.id) {
+                cloudItems.push(data);
+              }
+            });
+
+            // Sort in JavaScript memory (Mandatory Rule 2: no complex Firestore queries)
+            cloudItems.sort((a, b) => (b.assignedDate || '').localeCompare(a.assignedDate || ''));
+            reports = cloudItems;
+
+            updateSyncUI('synced');
+            refreshActiveViews();
+          },
+          (error) => {
+            console.error('Firestore onSnapshot error:', error);
+            updateSyncUI('offline', 'Unable to reach cloud sync server. Operating in local mode.');
+          }
+        );
+      }
+
+      // Authenticate first, then start real-time sync (Mandatory Rule 3)
+      async function initCloudSync() {
+        if (!firebaseConfig) {
+          updateSyncUI('offline', 'Cloud configuration not detected. Running in standalone local mode.');
+          return;
+        }
+
+        try {
+          updateSyncUI('syncing');
+          const app = initializeApp(firebaseConfig);
+          db = getFirestore(app);
+          auth = getAuth(app);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            const cred = await signInWithCustomToken(auth, __initial_auth_token);
+            currentUser = cred.user;
+          } else {
+            const cred = await signInAnonymously(auth);
+            currentUser = cred.user;
+          }
+
+          const uidEl = document.getElementById('sync-device-uid');
+          if (uidEl && currentUser) {
+            uidEl.textContent = currentUser.uid;
+          }
+
+          subscribeToWorkspace();
+        } catch (err) {
+          console.error('Firebase Auth/Init error:', err);
+          updateSyncUI('offline', 'Authentication failed. Working in local session mode.');
+        }
+      }
+
+      function refreshActiveViews() {
+        updateTopMonthlyBar();
+        if (activeTab === 'reports') renderReportsTab();
+        if (activeTab === 'track') renderTrackTab();
+        if (activeTab === 'summary') renderSummaryTab();
+      }
+
+      // =========================================================
+      // UI HELPER UTILITIES & TAB NAVIGATION
+      // =========================================================
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function nowTimestamp() {
+        const d = new Date();
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const min = String(d.getMinutes()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const banner = document.getElementById('toast-banner');
+        const msgEl = document.getElementById('toast-message');
+        if (!banner || !msgEl) return;
+        msgEl.textContent = msg;
+        banner.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          banner.classList.add('hidden');
+        }, 2600);
+      }
+
+      function getStatusBadge(status) {
+        if (status === 'Submitted') {
+          return {
+            bg: 'bg-[#EBF0EC] text-[#3F5946] border-[#B9CBBF]',
+            dot: 'bg-[#5E7A65]',
+            pct: 100
+          };
+        }
+        if (status === 'In Progress') {
+          return {
+            bg: 'bg-amber-50 text-amber-800 border-amber-200',
+            dot: 'bg-amber-500',
+            pct: 60
+          };
+        }
+        return {
+          bg: 'bg-slate-100 text-slate-700 border-slate-200',
+          dot: 'bg-slate-400',
+          pct: 20
+        };
+      }
+
+      function switchTab(tabName) {
+        activeTab = tabName;
+        updateTopMonthlyBar();
+
+        ['reports', 'track', 'summary'].forEach((t) => {
+          const viewEl = document.getElementById(`view-${t}`);
+          if (viewEl) {
+            viewEl.classList.toggle('hidden', t !== tabName);
+          }
+        });
+
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          const isCurrent = btn.dataset.tab === tabName;
+          btn.className = isCurrent
+            ? 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl bg-[#EBF0EC] text-[#2C3A30] font-semibold transition'
+            : 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[#647568] hover:text-[#2C3A30] transition';
+        });
+
+        const fab = document.getElementById('fab-add-report');
+        if (fab) {
+          fab.classList.toggle('hidden', tabName !== 'reports');
+        }
+
+        if (tabName === 'reports') renderReportsTab();
+        if (tabName === 'track') renderTrackTab();
+        if (tabName === 'summary') renderSummaryTab();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function updateTopMonthlyBar() {
+        // Compute current month prefix (defaults to 2026-12 to match current date & dataset)
+        const now = new Date();
+        const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const labelText = `This Month (${monthNames[now.getMonth()]} ${now.getFullYear()})`;
+
+        const labelEl = document.getElementById('top-bar-month-label');
+        if (labelEl) labelEl.textContent = labelText;
+
+        const thisMonthReports = reports.filter((r) => (r.assignedDate || '').startsWith(currentMonthPrefix));
+        const totalAssignedThisMonth = thisMonthReports.length;
+        const totalSubmittedThisMonth = thisMonthReports.filter((r) => r.status === 'Submitted').length;
+        const totalNotSubmittedThisMonth = thisMonthReports.filter((r) => r.status !== 'Submitted').length;
+
+        const assignedEl = document.getElementById('top-stat-assigned');
+        const submittedEl = document.getElementById('top-stat-submitted');
+        const pendingEl = document.getElementById('top-stat-pending');
+
+        if (assignedEl) assignedEl.textContent = totalAssignedThisMonth;
+        if (submittedEl) submittedEl.textContent = totalSubmittedThisMonth;
+        if (pendingEl) pendingEl.textContent = totalNotSubmittedThisMonth;
+      }
+
+      function renderReportsTab() {
+        updateTopMonthlyBar();
+        const counts = {
+          All: reports.length,
+          Assigned: reports.filter((r) => r.status === 'Assigned').length,
+          'In Progress': reports.filter((r) => r.status === 'In Progress').length,
+          Submitted: reports.filter((r) => r.status === 'Submitted').length
+        };
+
+        const countAll = document.getElementById('count-all');
+        const countAssigned = document.getElementById('count-assigned');
+        const countProgress = document.getElementById('count-progress');
+        const countSubmitted = document.getElementById('count-submitted');
+        if (countAll) countAll.textContent = counts.All;
+        if (countAssigned) countAssigned.textContent = counts.Assigned;
+        if (countProgress) countProgress.textContent = counts['In Progress'];
+        if (countSubmitted) countSubmitted.textContent = counts.Submitted;
+
+        document.querySelectorAll('.filter-pill').forEach((btn) => {
+          const isSelected = btn.dataset.filter === activeStatusFilter;
+          btn.className = isSelected
+            ? 'filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#5E7A65] text-white shadow-2xs shrink-0 transition'
+            : 'filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-[#D8E2DA] text-[#647568] hover:text-[#2C3A30] shrink-0 transition';
+        });
+
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = reports.filter((r) => {
+          const matchesStatus = activeStatusFilter === 'All' || r.status === activeStatusFilter;
+          const matchesQuery =
+            !q ||
+            (r.caseNo || '').toLowerCase().includes(q) ||
+            (r.title || '').toLowerCase().includes(q) ||
+            (r.client || '').toLowerCase().includes(q);
+          return matchesStatus && matchesQuery;
+        });
+
+        const listEl = document.getElementById('reports-list');
+        if (!listEl) return;
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="col-span-full bg-white border border-[#D8E2DA] rounded-2xl p-8 text-center space-y-2">
+              <div class="w-11 h-11 rounded-2xl bg-[#EBF0EC] text-[#5E7A65] mx-auto flex items-center justify-center">
+                <i data-lucide="folder-search" class="w-5 h-5"></i>
+              </div>
+              <p class="text-sm font-semibold text-[#2C3A30]">No matching reports found</p>
+              <p class="text-xs text-[#647568]">Try clearing your search filter or tap "+ New Report" to add an entry.</p>
+            </div>
+          `;
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
+
+        listEl.innerHTML = filtered
+          .map((rep) => {
+            const badge = getStatusBadge(rep.status);
+            return `
+              <article data-report-id="${escapeHtml(rep.id)}"
+                class="report-card cursor-pointer bg-white hover:bg-[#FAFDFB] active:scale-[0.99] border border-[#D8E2DA] rounded-2xl p-4 shadow-2xs transition flex flex-col justify-between gap-3">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-bold tracking-wide font-mono text-[#5E7A65] bg-[#EBF0EC] px-2.5 py-0.5 rounded-lg">
+                      ${escapeHtml(rep.caseNo)}
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${badge.bg}">
+                      <span class="w-1.5 h-1.5 rounded-full ${badge.dot}"></span>
+                      ${escapeHtml(rep.status)}
+                    </span>
+                  </div>
+                  <h3 class="text-sm font-bold text-[#2C3A30] leading-snug line-clamp-2">${escapeHtml(rep.title)}</h3>
+                  <p class="text-xs text-[#647568] truncate">${escapeHtml(rep.client)}</p>
+                </div>
+
+                <div class="pt-2 border-t border-[#EBF0EC] flex items-center justify-between text-[11px] text-[#647568]">
+                  <span class="flex items-center gap-1">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#7D9B84]"></i>
+                    Due ${escapeHtml(rep.dueDate || 'TBD')}
+                  </span>
+                  <span class="font-semibold text-[#5E7A65] flex items-center gap-0.5">
+                    Details <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                  </span>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+
+        listEl.querySelectorAll('.report-card').forEach((card) => {
+          card.addEventListener('click', () => openDetailModal(card.dataset.reportId));
+        });
+
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderTrackTab() {
+        const inputEl = document.getElementById('track-case-input');
+        if (inputEl && inputEl.value !== trackedCaseQuery) {
+          inputEl.value = trackedCaseQuery;
+        }
+
+        const chipsEl = document.getElementById('track-quick-chips');
+        if (chipsEl) {
+          chipsEl.innerHTML = reports
+            .slice(0, 6)
+            .map((r) => {
+              const isSelected = r.caseNo.toLowerCase() === trackedCaseQuery.trim().toLowerCase();
+              return `
+                <button type="button" data-chip-case="${escapeHtml(r.caseNo)}"
+                  class="quick-case-chip px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold border transition ${
+                    isSelected
+                      ? 'bg-[#5E7A65] text-white border-[#5E7A65]'
+                      : 'bg-[#F4F7F4] text-[#2C3A30] border-[#D8E2DA] hover:bg-[#EBF0EC]'
+                  }">
+                  ${escapeHtml(r.caseNo)}
+                </button>
+              `;
+            })
+            .join('');
+
+          chipsEl.querySelectorAll('.quick-case-chip').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              trackedCaseQuery = btn.dataset.chipCase;
+              renderTrackTab();
+            });
+          });
+        }
+
+        const resultEl = document.getElementById('track-result-container');
+        if (!resultEl) return;
+
+        const q = trackedCaseQuery.trim().toLowerCase();
+        if (!q) {
+          resultEl.innerHTML = `
+            <div class="bg-white border border-[#D8E2DA] rounded-2xl p-6 text-center space-y-2">
+              <i data-lucide="search" class="w-6 h-6 text-[#5E7A65] mx-auto"></i>
+              <p class="text-sm font-semibold text-[#2C3A30]">Enter a Case Number</p>
+              <p class="text-xs text-[#647568]">Search any Case No. above or tap a quick-select chip to inspect milestones.</p>
+            </div>
+          `;
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
+
+        const match =
+          reports.find((r) => (r.caseNo || '').toLowerCase() === q) ||
+          reports.find((r) => (r.caseNo || '').toLowerCase().includes(q));
+
+        if (!match) {
+          resultEl.innerHTML = `
+            <div class="bg-white border border-[#D8E2DA] rounded-2xl p-6 text-center space-y-1.5">
+              <p class="text-sm font-semibold text-[#2C3A30]">Case "${escapeHtml(trackedCaseQuery)}" not found</p>
+              <p class="text-xs text-[#647568]">Verify the case reference number or check the Reports list.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const badge = getStatusBadge(match.status);
+        const stages = ['Assigned', 'In Progress', 'Submitted'];
+        const activeIdx = stages.indexOf(match.status);
+        const notes = Array.isArray(match.notes) ? [...match.notes].reverse() : [];
+
+        resultEl.innerHTML = `
+          <div class="bg-white border border-[#D8E2DA] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-mono font-bold text-[#5E7A65] bg-[#EBF0EC] px-2.5 py-0.5 rounded-lg">
+                  ${escapeHtml(match.caseNo)}
+                </span>
+                <h3 class="text-base font-bold text-[#2C3A30] mt-1.5">${escapeHtml(match.title)}</h3>
+                <p class="text-xs text-[#647568]">${escapeHtml(match.client)}</p>
+              </div>
+              <span class="text-xs font-bold px-3 py-1 rounded-full border shrink-0 ${badge.bg}">
+                ${badge.pct}%
+              </span>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-[11px] font-semibold text-[#647568]">
+                <span>Stage: <strong class="text-[#2C3A30]">${escapeHtml(match.status)}</strong></span>
+                <span>Due: ${escapeHtml(match.dueDate || 'TBD')}</span>
+              </div>
+              <div class="w-full h-2.5 bg-[#EBF0EC] rounded-full overflow-hidden">
+                <div class="h-full bg-[#5E7A65] rounded-full transition-all duration-300" style="width: ${badge.pct}%"></div>
+              </div>
+            </div>
+
+            <!-- 3-Stage Stepper -->
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              ${stages
+                .map((st, idx) => {
+                  const done = idx <= activeIdx;
+                  return `
+                    <div class="p-2.5 rounded-xl border text-center ${
+                      done
+                        ? 'bg-[#EBF0EC] border-[#B9CBBF] text-[#2C3A30]'
+                        : 'bg-[#F4F7F4] border-[#D8E2DA] text-[#647568]'
+                    }">
+                      <div class="text-[10px] font-bold uppercase tracking-wider">${st}</div>
+                      <div class="text-[11px] mt-0.5 font-semibold">${done ? 'Completed / Active' : 'Pending'}</div>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+
+            <!-- Milestone Log -->
+            <div class="pt-2 border-t border-[#EBF0EC] space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-[#647568]">Milestone History</h4>
+                <button type="button" id="btn-track-open-detail"
+                  class="text-xs font-semibold text-[#5E7A65] hover:underline">
+                  Update / Add Note
+                </button>
+              </div>
+              <div class="space-y-2">
+                ${
+                  notes.length
+                    ? notes
+                        .map(
+                          (n) => `
+                        <div class="bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl p-3 space-y-1">
+                          <div class="flex items-center justify-between text-[10px] font-semibold text-[#647568]">
+                            <span class="text-[#5E7A65]">${escapeHtml(n.stage || match.status)}</span>
+                            <span>${escapeHtml(n.date || '')}</span>
+                          </div>
+                          <p class="text-xs text-[#2C3A30]">${escapeHtml(n.text)}</p>
+                        </div>
+                      `
+                        )
+                        .join('')
+                    : '<p class="text-xs text-[#647568]">No milestone notes logged yet.</p>'
+                }
+              </div>
+            </div>
+          </div>
+        `;
+
+        const updateBtn = document.getElementById('btn-track-open-detail');
+        if (updateBtn) {
+          updateBtn.addEventListener('click', () => openDetailModal(match.id));
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function getFilteredMonthReports() {
+        return reports.filter((r) => (r.assignedDate || '').startsWith(selectedSummaryMonth));
+      }
+
+      function renderSummaryTab() {
+        const [yr, mo] = selectedSummaryMonth.split('-');
+        const yearEl = document.getElementById('summary-year');
+        const monthEl = document.getElementById('summary-month');
+        if (yearEl && yr) yearEl.value = yr;
+        if (monthEl && mo) monthEl.value = mo;
+
+        const monthItems = getFilteredMonthReports();
+        const total = monthItems.length;
+        const assigned = monthItems.filter((r) => r.status === 'Assigned').length;
+        const inProgress = monthItems.filter((r) => r.status === 'In Progress').length;
+        const submitted = monthItems.filter((r) => r.status === 'Submitted').length;
+        const completionPct = total > 0 ? Math.round((submitted / total) * 100) : 0;
+
+        const kpiGrid = document.getElementById('summary-kpi-grid');
+        if (kpiGrid) {
+          const cards = [
+            { label: 'Total Cases', val: total, sub: selectedSummaryMonth, accent: 'text-[#2C3A30]' },
+            { label: 'Submitted', val: submitted, sub: `${completionPct}% completed`, accent: 'text-[#5E7A65]' },
+            { label: 'In Progress', val: inProgress, sub: 'Active review', accent: 'text-[#465E4C]' },
+            { label: 'Assigned', val: assigned, sub: 'Queued start', accent: 'text-[#647568]' }
+          ];
+          kpiGrid.innerHTML = cards
+            .map(
+              (c) => `
+              <div class="bg-white border border-[#D8E2DA] rounded-2xl p-3.5 shadow-2xs">
+                <p class="text-[11px] font-semibold text-[#647568]">${c.label}</p>
+                <p class="text-2xl font-bold ${c.accent} mt-1">${c.val}</p>
+                <p class="text-[11px] text-[#647568] mt-0.5">${c.sub}</p>
+              </div>
+            `
+            )
+            .join('');
+        }
+
+        const breakdownEl = document.getElementById('summary-breakdown-card');
+        if (breakdownEl) {
+          const pctAssigned = total ? Math.round((assigned / total) * 100) : 0;
+          const pctProgress = total ? Math.round((inProgress / total) * 100) : 0;
+          const pctSubmitted = total ? Math.round((submitted / total) * 100) : 0;
+
+          breakdownEl.innerHTML = `
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-[#2C3A30]">Monthly Completion Breakdown</h3>
+                <p class="text-xs text-[#647568]">Status distribution for ${escapeHtml(selectedSummaryMonth)}</p>
+              </div>
+              <span class="text-sm font-bold text-[#5E7A65] bg-[#EBF0EC] px-3 py-1 rounded-xl">
+                ${completionPct}% Done
+              </span>
+            </div>
+
+            <div class="space-y-3 pt-1">
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs font-semibold">
+                  <span class="text-[#2C3A30]">Submitted (${submitted})</span>
+                  <span class="text-[#5E7A65]">${pctSubmitted}%</span>
+                </div>
+                <div class="w-full h-2.5 bg-[#EBF0EC] rounded-full overflow-hidden">
+                  <div class="h-full bg-[#5E7A65] rounded-full" style="width: ${pctSubmitted}%"></div>
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs font-semibold">
+                  <span class="text-[#2C3A30]">In Progress (${inProgress})</span>
+                  <span class="text-[#647568]">${pctProgress}%</span>
+                </div>
+                <div class="w-full h-2.5 bg-[#EBF0EC] rounded-full overflow-hidden">
+                  <div class="h-full bg-[#7D9B84] rounded-full" style="width: ${pctProgress}%"></div>
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs font-semibold">
+                  <span class="text-[#2C3A30]">Assigned (${assigned})</span>
+                  <span class="text-[#647568]">${pctAssigned}%</span>
+                </div>
+                <div class="w-full h-2.5 bg-[#EBF0EC] rounded-full overflow-hidden">
+                  <div class="h-full bg-[#B9CBBF] rounded-full" style="width: ${pctAssigned}%"></div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        const monthListEl = document.getElementById('summary-month-list');
+        if (monthListEl) {
+          if (monthItems.length === 0) {
+            monthListEl.innerHTML = `
+              <div class="bg-white border border-[#D8E2DA] rounded-2xl p-6 text-center text-xs text-[#647568]">
+                No reports recorded for ${escapeHtml(selectedSummaryMonth)}.
+              </div>
+            `;
+          } else {
+            monthListEl.innerHTML = monthItems
+              .map((r) => {
+                const badge = getStatusBadge(r.status);
+                return `
+                  <div class="bg-white border border-[#D8E2DA] rounded-xl p-3 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-[11px] font-mono font-bold text-[#5E7A65]">${escapeHtml(r.caseNo)}</p>
+                      <p class="text-xs font-semibold text-[#2C3A30] truncate">${escapeHtml(r.title)}</p>
+                    </div>
+                    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border shrink-0 ${badge.bg}">
+                      ${escapeHtml(r.status)}
+                    </span>
+                  </div>
+                `;
+              })
+              .join('');
+          }
+        }
+      }
+
+      // Export Monthly Summary & Case Log to Excel (.xlsx) via SheetJS
+      function exportMonthlyExcel() {
+        try {
+          if (typeof XLSX === 'undefined') {
+            showToast('Excel library still loading, please retry');
+            return;
+          }
+
+          const monthItems = getFilteredMonthReports();
+          const exportRows = (monthItems.length > 0 ? monthItems : reports).map((r) => ({
+            'Case No.': r.caseNo,
+            'Report Title': r.title,
+            'Department / Client': r.client,
+            'Status': r.status,
+            'Assigned Date': r.assignedDate || '',
+            'Due Date': r.dueDate || '',
+            'Latest Update':
+              Array.isArray(r.notes) && r.notes.length > 0
+                ? r.notes[r.notes.length - 1].text
+                : ''
+          }));
+
+          const total = monthItems.length;
+          const assigned = monthItems.filter((r) => r.status === 'Assigned').length;
+          const inProgress = monthItems.filter((r) => r.status === 'In Progress').length;
+          const submitted = monthItems.filter((r) => r.status === 'Submitted').length;
+
+          const summaryRows = [
+            { Metric: 'Reporting Period', Value: selectedSummaryMonth },
+            { Metric: 'Workspace Sync Code', Value: workspaceCode },
+            { Metric: 'Total Reports in Period', Value: total },
+            { Metric: 'Assigned', Value: assigned },
+            { Metric: 'In Progress', Value: inProgress },
+            { Metric: 'Submitted', Value: submitted },
+            {
+              Metric: 'Completion Rate (%)',
+              Value: total > 0 ? `${Math.round((submitted / total) * 100)}%` : '0%'
+            }
+          ];
+
+          const wb = XLSX.utils.book_new();
+          const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+          const wsReports = XLSX.utils.json_to_sheet(exportRows);
+
+          XLSX.utils.book_append_sheet(wb, wsSummary, 'Monthly Summary');
+          XLSX.utils.book_append_sheet(wb, wsReports, 'Case Reports');
+
+          const filename = `SageTrack_${selectedSummaryMonth}_Report.xlsx`;
+          XLSX.writeFile(wb, filename);
+          showToast(`Exported ${filename}`);
+        } catch (err) {
+          console.error('Excel export failed:', err);
+          showToast('Unable to generate Excel file');
+        }
+      }
+
+      // =========================================================
+      // MODALS (DETAIL & ADD REPORT)
+      // =========================================================
+      function openDetailModal(reportId) {
+        const rep = reports.find((r) => r.id === reportId);
+        if (!rep) return;
+
+        selectedReportId = rep.id;
+        pendingDeleteConfirm = false;
+
+        const modal = document.getElementById('modal-detail');
+        if (!modal) return;
+
+        const caseEl = document.getElementById('detail-case-no');
+        const titleEl = document.getElementById('detail-title');
+        const clientEl = document.getElementById('detail-client');
+        const datesEl = document.getElementById('detail-dates');
+        const notesEl = document.getElementById('detail-notes-list');
+        const delBtn = document.getElementById('btn-detail-delete');
+
+        if (caseEl) caseEl.textContent = rep.caseNo;
+        if (titleEl) titleEl.textContent = rep.title;
+        if (clientEl) clientEl.textContent = rep.client;
+        if (datesEl) datesEl.textContent = `Assigned: ${rep.assignedDate || '—'}  •  Due: ${rep.dueDate || '—'}`;
+        if (delBtn) {
+          delBtn.innerHTML = `<i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Delete</span>`;
+        }
+
+        document.querySelectorAll('.status-stage-btn').forEach((btn) => {
+          const isCurrent = btn.dataset.setStatus === rep.status;
+          btn.className = isCurrent
+            ? 'status-stage-btn py-2 px-2.5 rounded-xl text-xs font-bold bg-[#5E7A65] text-white border border-[#5E7A65] transition'
+            : 'status-stage-btn py-2 px-2.5 rounded-xl text-xs font-semibold bg-[#F4F7F4] text-[#647568] border border-[#D8E2DA] hover:text-[#2C3A30] transition';
+        });
+
+        if (notesEl) {
+          const notes = Array.isArray(rep.notes) ? [...rep.notes].reverse() : [];
+          notesEl.innerHTML = notes.length
+            ? notes
+                .map(
+                  (n) => `
+                <div class="bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl p-2.5 text-xs space-y-0.5">
+                  <div class="flex justify-between text-[10px] font-semibold text-[#647568]">
+                    <span class="text-[#5E7A65]">${escapeHtml(n.stage || rep.status)}</span>
+                    <span>${escapeHtml(n.date || '')}</span>
+                  </div>
+                  <p class="text-[#2C3A30]">${escapeHtml(n.text)}</p>
+                </div>
+              `
+                )
+                .join('')
+            : '<p class="text-xs text-[#647568]">No notes added yet.</p>';
+        }
+
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeDetailModal() {
+        selectedReportId = null;
+        pendingDeleteConfirm = false;
+        const modal = document.getElementById('modal-detail');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      function openAddModal() {
+        const modal = document.getElementById('modal-add');
+        const form = document.getElementById('form-add-report');
+        if (form) form.reset();
+
+        const today = new Date().toISOString().slice(0, 10);
+        const assignedInput = document.getElementById('input-assigned-date');
+        const caseInput = document.getElementById('input-case-no');
+        if (assignedInput) assignedInput.value = today;
+        if (caseInput) {
+          caseInput.value = `CASE-2026-${Math.floor(1055 + Math.random() * 8900)}`;
+        }
+
+        if (modal) modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeAddModal() {
+        const modal = document.getElementById('modal-add');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      // =========================================================
+      // EVENT LISTENERS INITIALIZATION
+      // =========================================================
+      function safeOn(id, event, handler) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener(event, handler);
+        }
+      }
+
+      function bindEvents() {
+        // Bottom Nav Tabs
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Cloud Sync Modal Controls
+        const syncModal = document.getElementById('modal-sync');
+        safeOn('btn-open-sync', 'click', () => {
+          const codeEl = document.getElementById('current-workspace-code');
+          if (codeEl) codeEl.textContent = workspaceCode;
+          if (syncModal) syncModal.classList.remove('hidden');
+          if (window.lucide) lucide.createIcons();
+        });
+        safeOn('btn-close-sync', 'click', () => {
+          if (syncModal) syncModal.classList.add('hidden');
+        });
+        if (syncModal) {
+          syncModal.addEventListener('click', (e) => {
+            if (e.target.id === 'modal-sync') syncModal.classList.add('hidden');
+          });
+        }
+
+        // Copy Workspace Sync Code to Clipboard (using safe execCommand fallback)
+        safeOn('btn-copy-sync-code', 'click', () => {
+          const tempInput = document.createElement('input');
+          tempInput.value = workspaceCode;
+          document.body.appendChild(tempInput);
+          tempInput.select();
+          try {
+            document.execCommand('copy');
+            showToast(`Copied code: ${workspaceCode}`);
+          } catch (err) {
+            showToast(`Sync Code: ${workspaceCode}`);
+          }
+          document.body.removeChild(tempInput);
+        });
+
+        // Join / Switch Workspace Sync Code
+        safeOn('btn-join-workspace', 'click', () => {
+          const joinInput = document.getElementById('input-join-workspace');
+          const rawVal = joinInput ? joinInput.value : '';
+          const cleaned = sanitizeWorkspaceCode(rawVal);
+          if (!rawVal.trim()) {
+            showToast('Enter a valid Workspace Sync Code');
+            return;
+          }
+          workspaceCode = cleaned;
+          if (joinInput) joinInput.value = '';
+          const codeEl = document.getElementById('current-workspace-code');
+          if (codeEl) codeEl.textContent = workspaceCode;
+          subscribeToWorkspace();
+          showToast(`Connected to ${workspaceCode}`);
+        });
+
+        // Generate a fresh private Sync Code
+        safeOn('btn-generate-workspace', 'click', () => {
+          const randomNum = Math.floor(1000 + Math.random() * 9000);
+          workspaceCode = `SAGE-${randomNum}`;
+          const codeEl = document.getElementById('current-workspace-code');
+          if (codeEl) codeEl.textContent = workspaceCode;
+          subscribeToWorkspace();
+          showToast(`Created private code ${workspaceCode}`);
+        });
+
+        // Reports Search Bar
+        safeOn('reports-search', 'input', (e) => {
+          searchQuery = e.target.value;
+          renderReportsTab();
+        });
+
+        // Status Filter Pills
+        document.querySelectorAll('.filter-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeStatusFilter = btn.dataset.filter;
+            renderReportsTab();
+          });
+        });
+
+        // Track Case Search Input & Clear
+        safeOn('track-case-input', 'input', (e) => {
+          trackedCaseQuery = e.target.value;
+          renderTrackTab();
+        });
+        safeOn('btn-clear-track', 'click', () => {
+          const trackInput = document.getElementById('track-case-input');
+          if (trackInput) {
+            trackInput.value = '';
+            trackInput.focus();
+          }
+          trackedCaseQuery = '';
+          renderTrackTab();
+        });
+
+        // Summary Month & Year Selectors
+        safeOn('summary-month', 'change', (e) => {
+          const yearEl = document.getElementById('summary-year');
+          const year = yearEl ? yearEl.value : '2026';
+          selectedSummaryMonth = `${year}-${e.target.value}`;
+          renderSummaryTab();
+        });
+        safeOn('summary-year', 'change', (e) => {
+          const monthEl = document.getElementById('summary-month');
+          const month = monthEl ? monthEl.value : '12';
+          selectedSummaryMonth = `${e.target.value}-${month}`;
+          renderSummaryTab();
+        });
+
+        // Export Excel Button
+        safeOn('btn-export-excel', 'click', exportMonthlyExcel);
+
+        // Detail Modal Close
+        safeOn('btn-close-detail', 'click', closeDetailModal);
+        safeOn('modal-detail', 'click', (e) => {
+          if (e.target.id === 'modal-detail') closeDetailModal();
+        });
+
+        // Update Status inside Detail Modal
+        document.querySelectorAll('.status-stage-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            if (!selectedReportId) return;
+            const rep = reports.find((r) => r.id === selectedReportId);
+            const newStatus = btn.dataset.setStatus;
+            if (!rep || rep.status === newStatus) return;
+
+            rep.status = newStatus;
+            rep.notes = rep.notes || [];
+            rep.notes.push({
+              date: nowTimestamp(),
+              stage: newStatus,
+              text: `Status updated to ${newStatus}.`
+            });
+
+            openDetailModal(rep.id);
+            refreshActiveViews();
+            showToast(`Marked as ${newStatus}`);
+            await syncReportToCloud(rep);
+          });
+        });
+
+        // Add Progress Note inside Detail Modal
+        safeOn('btn-add-note', 'click', async () => {
+          if (!selectedReportId) return;
+          const input = document.getElementById('detail-new-note');
+          if (!input) return;
+          const text = input.value.trim();
+          if (!text) return;
+
+          const rep = reports.find((r) => r.id === selectedReportId);
+          if (!rep) return;
+
+          rep.notes = rep.notes || [];
+          rep.notes.push({
+            date: nowTimestamp(),
+            stage: rep.status,
+            text
+          });
+
+          input.value = '';
+          openDetailModal(rep.id);
+          if (activeTab === 'track') renderTrackTab();
+          showToast('Progress note added');
+          await syncReportToCloud(rep);
+        });
+
+        // Open in Tracker from Detail Modal
+        safeOn('btn-detail-track', 'click', () => {
+          const rep = reports.find((r) => r.id === selectedReportId);
+          if (!rep) return;
+          trackedCaseQuery = rep.caseNo;
+          closeDetailModal();
+          switchTab('track');
+        });
+
+        // Two-tap safe Delete inside Detail Modal (no native confirm())
+        safeOn('btn-detail-delete', 'click', async (e) => {
+          if (!selectedReportId) return;
+          const btn = e.currentTarget;
+          if (!pendingDeleteConfirm) {
+            pendingDeleteConfirm = true;
+            btn.innerHTML = `<i data-lucide="alert-circle" class="w-3.5 h-3.5"></i><span>Tap again to confirm</span>`;
+            if (window.lucide) lucide.createIcons();
+            return;
+          }
+
+          const idToDelete = selectedReportId;
+          reports = reports.filter((r) => r.id !== idToDelete);
+          closeDetailModal();
+          refreshActiveViews();
+          showToast('Report deleted');
+          await deleteReportFromCloud(idToDelete);
+        });
+
+        // Add Report Modal Controls
+        safeOn('fab-add-report', 'click', openAddModal);
+        safeOn('btn-close-add', 'click', closeAddModal);
+        safeOn('modal-add', 'click', (e) => {
+          if (e.target.id === 'modal-add') closeAddModal();
+        });
+
+        safeOn('form-add-report', 'submit', async (e) => {
+          e.preventDefault();
+          const caseNo = document.getElementById('input-case-no').value.trim().toUpperCase();
+          const status = document.getElementById('input-status').value;
+          const title = document.getElementById('input-title').value.trim();
+          const client = document.getElementById('input-client').value.trim();
+          const assignedDate = document.getElementById('input-assigned-date').value;
+          const dueDate = document.getElementById('input-due-date').value;
+          const noteText = document.getElementById('input-note').value.trim();
+
+          if (!caseNo || !title || !client) return;
+
+          const newReport = {
+            id: 'rep-' + Date.now(),
+            caseNo,
+            title,
+            client,
+            assignedDate,
+            dueDate,
+            status,
+            notes: [
+              {
+                date: nowTimestamp(),
+                stage: status,
+                text: noteText || `Report created with status ${status}.`
+              }
+            ]
+          };
+
+          reports.unshift(newReport);
+          closeAddModal();
+          renderReportsTab();
+          showToast(`${caseNo} synced`);
+          await syncReportToCloud(newReport);
+        });
+
+        // Backup & Data Modal Controls
+        const backupModal = document.getElementById('modal-backup');
+        safeOn('btn-open-backup', 'click', () => {
+          if (backupModal) backupModal.classList.remove('hidden');
+        });
+        safeOn('btn-close-backup', 'click', () => {
+          if (backupModal) backupModal.classList.add('hidden');
+        });
+        if (backupModal) {
+          backupModal.addEventListener('click', (e) => {
+            if (e.target.id === 'modal-backup') backupModal.classList.add('hidden');
+          });
+        }
+
+        // Export JSON Backup
+        safeOn('btn-export-json', 'click', () => {
+          const blob = new Blob([JSON.stringify(reports, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `SageTrack_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('JSON backup downloaded');
+        });
+
+        // Import JSON Backup & Sync to Cloud
+        safeOn('input-import-json', 'change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = async (ev) => {
+            try {
+              const imported = JSON.parse(ev.target.result);
+              if (Array.isArray(imported)) {
+                reports = imported;
+                if (backupModal) backupModal.classList.add('hidden');
+                refreshActiveViews();
+                for (const item of imported) {
+                  if (item && item.id) {
+                    await syncReportToCloud(item);
+                  }
+                }
+                showToast('Backup restored & synced');
+              } else {
+                showToast('Invalid JSON format');
+              }
+            } catch (err) {
+              showToast('Could not read JSON file');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // Reset Demo Data & Sync to Cloud
+        safeOn('btn-reset-demo', 'click', async () => {
+          const existingIds = reports.map((r) => r.id);
+          reports = JSON.parse(JSON.stringify(DEFAULT_REPORTS));
+          if (backupModal) backupModal.classList.add('hidden');
+          refreshActiveViews();
+          for (const oldId of existingIds) {
+            if (!reports.some((r) => r.id === oldId)) {
+              await deleteReportFromCloud(oldId);
+            }
+          }
+          await seedWorkspaceIfEmpty();
+          showToast('Demo sample data restored');
+        });
+      }
+
+      // Bootstrap App (handles both immediate ready state and DOMContentLoaded for ES modules)
+      function startApp() {
+        bindEvents();
+        switchTab('reports');
+        if (window.lucide) lucide.createIcons();
+        initCloudSync();
+      }
+
+      if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', startApp);
+      } else {
+        startApp();
+      }
+    })();
+  </script>
+</body>
+</html>
