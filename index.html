@@ -444,7 +444,7 @@
     <!-- MODAL 4: CLOUD SYNC & CROSS-DEVICE PAIRING                -->
     <!-- ========================================================= -->
     <div id="modal-sync" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#2C3A30]/40 backdrop-blur-[2px]">
-      <div class="w-full max-w-[480px] bg-white rounded-t-3xl sm:rounded-3xl border border-[#D8E2DA] p-5 pb-safe animate-sheet shadow-2xl space-y-4">
+      <div class="w-full max-w-[480px] max-h-[90vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl border border-[#D8E2DA] p-5 pb-safe animate-sheet shadow-2xl space-y-4">
         <div class="flex items-center justify-between border-b border-[#D8E2DA] pb-3">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-xl bg-[#EBF0EC] text-[#5E7A65] flex items-center justify-center">
@@ -510,6 +510,33 @@
             </button>
           </div>
         </div>
+
+        <!-- Custom Cloud Server Setup (For Safari / Standalone Mobile & Desktop Use) -->
+        <div class="pt-3 border-t border-[#D8E2DA] space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="input-custom-cloud-config" class="block text-xs font-semibold text-[#2C3A30]">Standalone Cloud Server Config</label>
+            <span id="custom-config-status-tag" class="text-[10px] font-semibold text-[#647568] bg-[#F4F7F4] px-2 py-0.5 rounded-md border border-[#D8E2DA]">Default / Not Set</span>
+          </div>
+          <p class="text-[11px] text-[#647568] leading-relaxed">
+            Running outside the preview (e.g. Safari on iPhone or standalone HTML)? Paste your Web App Cloud Config JSON below so both devices sync anywhere.
+          </p>
+          <textarea id="input-custom-cloud-config" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'
+            class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl p-2.5 text-[11px] font-mono text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]"></textarea>
+          <div class="flex items-center gap-2">
+            <button id="btn-save-custom-config" type="button"
+              class="flex-1 py-2 px-3 rounded-xl bg-[#5E7A65] hover:bg-[#4D6653] active:scale-95 text-white text-xs font-semibold transition">
+              Save & Connect Server
+            </button>
+            <button id="btn-copy-full-config-link" type="button" title="Copy Shareable Link with Config & Code"
+              class="py-2 px-3 rounded-xl bg-[#EBF0EC] hover:bg-[#DFE7E1] text-[#2C3A30] border border-[#D8E2DA] text-xs font-semibold transition">
+              Copy Setup Link
+            </button>
+            <button id="btn-clear-custom-config" type="button" title="Clear Custom Config"
+              class="py-2 px-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition">
+              Clear
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -525,7 +552,7 @@
   <!-- APPLICATION LOGIC (STATE, FIREBASE SYNC & EXCEL EXPORT)   -->
   <!-- ========================================================= -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       initializeFirestore,
@@ -538,6 +565,7 @@
 
     (async function () {
       const STORAGE_KEY = 'sagetrack_reports_v1';
+      const CUSTOM_CONFIG_KEY = 'sagetrack_custom_cloud_config_v1';
       const appId = typeof __app_id !== 'undefined' ? __app_id : 'sagetrack-default';
 
       let db = null;
@@ -685,6 +713,77 @@
         }
       }
 
+      // Parse user-pasted JSON or JS object snippet into a clean config object
+      function parseCloudConfigText(rawText) {
+        if (!rawText || !rawText.trim()) return null;
+        let text = rawText.trim();
+        // Strip optional variable declaration like "const firebaseConfig = " and trailing semicolon
+        text = text.replace(/^(const|let|var)\s+[A-Za-z0-9_$]+\s*=\s*/, '').replace(/;+\s*$/, '');
+        try {
+          const parsed = JSON.parse(text);
+          if (parsed && typeof parsed === 'object' && parsed.apiKey && parsed.projectId) {
+            return parsed;
+          }
+        } catch (e) {
+          // Fallback for unquoted JS object keys (e.g. { apiKey: "...", projectId: "..." })
+          try {
+            const jsonified = text
+              .replace(/([{,]\s*)([A-Za-z0-9_$]+)\s*:/g, '$1"$2":')
+              .replace(/'/g, '"')
+              .replace(/,\s*}/g, '}');
+            const parsed = JSON.parse(jsonified);
+            if (parsed && typeof parsed === 'object' && parsed.apiKey && parsed.projectId) {
+              return parsed;
+            }
+          } catch (innerErr) {
+            return null;
+          }
+        }
+        return null;
+      }
+
+      function getStoredCustomCloudConfig() {
+        // Check URL hash for shared setup payload (#sync=CODE&cfg=BASE64)
+        try {
+          const cfgMatch = (window.location.hash || '').match(/cfg=([A-Za-z0-9+/=_-]+)/);
+          if (cfgMatch && cfgMatch[1]) {
+            const decoded = atob(decodeURIComponent(cfgMatch[1]));
+            const parsedFromHash = parseCloudConfigText(decoded);
+            if (parsedFromHash) {
+              localStorage.setItem(CUSTOM_CONFIG_KEY, JSON.stringify(parsedFromHash));
+              return parsedFromHash;
+            }
+          }
+        } catch (e) {
+          // Ignore hash decode errors
+        }
+
+        try {
+          const saved = localStorage.getItem(CUSTOM_CONFIG_KEY);
+          if (saved) {
+            return parseCloudConfigText(saved);
+          }
+        } catch (e) {
+          // Ignore storage errors
+        }
+        return null;
+      }
+
+      function updateCustomConfigBadge(hasCustom, projectId) {
+        const tag = document.getElementById('custom-config-status-tag');
+        if (!tag) return;
+        if (hasCustom) {
+          tag.textContent = `Custom • ${projectId || 'Active'}`;
+          tag.className = 'text-[10px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200';
+        } else if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          tag.textContent = 'Built-in Preview Server';
+          tag.className = 'text-[10px] font-semibold text-[#5E7A65] bg-[#EBF0EC] px-2 py-0.5 rounded-md border border-[#B9CBBF]';
+        } else {
+          tag.textContent = 'Not Configured';
+          tag.className = 'text-[10px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200';
+        }
+      }
+
       function updateSyncUI(state, detailText) {
         const dot = document.getElementById('sync-status-dot');
         const label = document.getElementById('sync-status-label');
@@ -790,16 +889,24 @@
       }
 
       async function initCloudSync() {
-        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-          updateSyncUI('offline', 'No cloud configuration found. Running in offline local mode.');
-          return;
-        }
-        let firebaseConfig = null;
-        try {
-          firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
-        } catch (e) {
-          updateSyncUI('offline', 'Invalid cloud configuration.');
-          return;
+        const DEFAULT_FIREBASE_CONFIG = {
+          apiKey: "AIzaSyDf3Xwb6hpkZXBYq0zuoRL6Fv39VWsP_MA",
+          authDomain: "dsreport-joeyto.firebaseapp.com",
+          databaseURL: "https://dsreport-joeyto-default-rtdb.firebaseio.com",
+          projectId: "dsreport-joeyto",
+          storageBucket: "dsreport-joeyto.firebasestorage.app",
+          messagingSenderId: "880727024127",
+          appId: "1:880727024127:web:6328a1841f222b421587ca",
+          measurementId: "G-RTJX7W0G9B"
+        };
+
+        let firebaseConfig = DEFAULT_FIREBASE_CONFIG;
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          try {
+            firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+          } catch (e) {
+            firebaseConfig = DEFAULT_FIREBASE_CONFIG;
+          }
         }
 
         try {
@@ -828,7 +935,7 @@
           subscribeToWorkspace();
         } catch (err) {
           console.error('Firebase Auth/Init error:', err);
-          updateSyncUI('offline', 'Safari could not reach the sync server. If opening a downloaded file, host/preview via HTTPS or use Backup JSON.');
+          updateSyncUI('offline', 'Safari could not reach the sync server. Verify Anonymous Auth & Firestore Rules in Firebase Console.');
         }
       }
 
@@ -1443,8 +1550,85 @@
         safeOn('btn-open-sync', 'click', () => {
           const codeEl = document.getElementById('current-workspace-code');
           if (codeEl) codeEl.textContent = workspaceCode;
+          const customCfg = getStoredCustomCloudConfig();
+          const cfgTextarea = document.getElementById('input-custom-cloud-config');
+          if (cfgTextarea && customCfg && !cfgTextarea.value.trim()) {
+            cfgTextarea.value = JSON.stringify(customCfg);
+          }
           const modal = document.getElementById('modal-sync');
           if (modal) modal.classList.remove('hidden');
+        });
+
+        safeOn('btn-close-sync', 'click', () => {
+          const modal = document.getElementById('modal-sync');
+          if (modal) modal.classList.add('hidden');
+        });
+
+        safeOn('btn-copy-sync-code', 'click', () => {
+          const temp = document.createElement('textarea');
+          temp.value = workspaceCode;
+          document.body.appendChild(temp);
+          temp.select();
+          try {
+            document.execCommand('copy');
+            showToast(`Copied ${workspaceCode}`);
+          } catch (err) {
+            showToast(`Code: ${workspaceCode}`);
+          }
+          document.body.removeChild(temp);
+        });
+
+        // Save Custom Cloud Server Config
+        safeOn('btn-save-custom-config', 'click', async () => {
+          const raw = document.getElementById('input-custom-cloud-config')?.value || '';
+          const parsed = parseCloudConfigText(raw);
+          if (!parsed) {
+            showToast('Invalid config JSON (needs apiKey & projectId)');
+            return;
+          }
+          try {
+            localStorage.setItem(CUSTOM_CONFIG_KEY, JSON.stringify(parsed));
+          } catch (e) {
+            // Continue in-memory if storage blocked
+          }
+          showToast('Connecting to cloud server...');
+          await initCloudSync();
+        });
+
+        // Copy Full Setup Link (carries both Sync Code & Custom Config to phone/computer)
+        safeOn('btn-copy-full-config-link', 'click', () => {
+          const cfg = getStoredCustomCloudConfig();
+          const baseUrl = window.location.href.split('#')[0];
+          const shareUrl = cfg
+            ? `${baseUrl}#sync=${workspaceCode}&cfg=${encodeURIComponent(btoa(JSON.stringify(cfg)))}`
+            : `${baseUrl}#sync=${workspaceCode}`;
+
+          const temp = document.createElement('textarea');
+          temp.value = shareUrl;
+          document.body.appendChild(temp);
+          temp.select();
+          try {
+            document.execCommand('copy');
+            showToast('Setup link copied! Open it on your other device');
+          } catch (e) {
+            showToast('Could not copy setup link');
+          }
+          document.body.removeChild(temp);
+        });
+
+        // Clear Custom Cloud Server Config
+        safeOn('btn-clear-custom-config', 'click', async () => {
+          try {
+            localStorage.removeItem(CUSTOM_CONFIG_KEY);
+          } catch (e) {
+            // Ignore
+          }
+          const textarea = document.getElementById('input-custom-cloud-config');
+          if (textarea) textarea.value = '';
+          db = null;
+          currentUser = null;
+          await initCloudSync();
+          showToast('Custom server config cleared');
         });
 
         safeOn('btn-close-sync', 'click', () => {
