@@ -1,4 +1,18 @@
-<!-- Tailwind CSS -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>SageTrack — Report Operations</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
   <!-- Lucide Icons -->
@@ -105,552 +119,427 @@
     <!-- Main Scrollable View Container -->
     <main class="flex-1 px-4 sm:px-6 pt-3.5 bottom-nav-space overflow-y-auto">
 
-      <!-- ========================================================= -->
-      <!-- VIEW 1: REPORTS (ASSIGNED / IN PROGRESS / SUBMITTED)      -->
-      <!-- ========================================================= -->
+      <!-- VIEW 1: REPORTS LIST -->
       <section id="view-reports" class="space-y-3.5">
-        <!-- Search Input -->
         <div class="relative">
           <i data-lucide="search" class="w-4 h-4 text-[#647568] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          <input id="reports-search" type="search" placeholder="Search by Case No., title, or department..."
-            class="w-full bg-white border border-[#D8E2DA] rounded-2xl pl-10 pr-4 py-2.5 text-xs sm:text-sm text-[#2C3A30] placeholder-[#8A9A8E] focus:outline-none focus:border-[#5E7A65] shadow-2xs transition" />
+          <input id="reports-search" type="search" placeholder="Search by Case No., title, or client..."
+            class="w-full bg-white border border-[#D8E2DA] focus:border-[#5E7A65] focus:outline-none rounded-xl pl-10 pr-4 py-2.5 text-sm text-[#2C3A30] placeholder:text-[#8A9A8E]" />
         </div>
 
-        <!-- Status Filter Pills with Live Counts -->
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          <button type="button" data-filter="All" class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#5E7A65] text-white shrink-0">
+          <button type="button" data-filter="All"
+            class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#5E7A65] text-white shrink-0">
             All (<span id="count-all">0</span>)
           </button>
-          <button type="button" data-filter="Assigned" class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-[#D8E2DA] text-[#647568] shrink-0">
+          <button type="button" data-filter="Assigned"
+            class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-[#D8E2DA] text-[#647568] shrink-0">
             Assigned (<span id="count-assigned">0</span>)
           </button>
-          <button type="button" data-filter="In Progress" class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-[#D8E2DA] text-[#647568] shrink-0">
+          <button type="button" data-filter="In Progress"
+            class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-[#D8E2DA] text-[#647568] shrink-0">
             In Progress (<span id="count-progress">0</span>)
           </button>
-          <button type="button" data-filter="Submitted" class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-[#D8E2DA] text-[#647568] shrink-0">
+          <button type="button" data-filter="Submitted"
+            class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-[#D8E2DA] text-[#647568] shrink-0">
             Submitted (<span id="count-submitted">0</span>)
           </button>
         </div>
 
-        <!-- Reports List Container -->
-        <div id="reports-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-          <!-- Rendered dynamically via JS -->
-        </div>
+        <div id="reports-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </section>
 
-      <!-- ========================================================= -->
-      <!-- VIEW 2: TRACK CASE PROGRESS BY CASE NO.                   -->
-      <!-- ========================================================= -->
-      <section id="view-track" class="hidden space-y-3.5">
+      <!-- VIEW 2: TRACK CASE PROGRESS -->
+      <section id="view-track" class="hidden space-y-4">
         <div class="bg-white border border-[#D8E2DA] rounded-2xl p-4 shadow-2xs space-y-3">
           <div>
-            <h2 class="text-sm font-bold text-[#2C3A30]">Track Report Progress</h2>
-            <p class="text-xs text-[#647568]">Enter or tap a Case No. to inspect real-time stage milestones.</p>
+            <h2 class="text-sm font-bold text-[#2C3A30]">Track Report by Case No.</h2>
+            <p class="text-xs text-[#647568] mt-0.5">Enter or tap a case number to inspect milestone progress.</p>
           </div>
+
           <div class="flex items-center gap-2">
             <div class="relative flex-1">
-              <i data-lucide="hash" class="w-4 h-4 text-[#5E7A65] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <i data-lucide="hash" class="w-4 h-4 text-[#647568] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
               <input id="track-case-input" type="text" placeholder="e.g. CASE-2026-1042"
-                class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl pl-9 pr-3 py-2.5 text-xs sm:text-sm font-mono font-bold uppercase text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]" />
+                class="w-full bg-[#F4F7F4] border border-[#D8E2DA] focus:border-[#5E7A65] focus:outline-none rounded-xl pl-9 pr-3 py-2.5 text-sm font-mono uppercase text-[#2C3A30]" />
             </div>
             <button id="btn-clear-track" type="button"
-              class="px-3 py-2.5 rounded-xl bg-[#EBF0EC] hover:bg-[#DFE7E1] text-[#2C3A30] text-xs font-semibold transition">
+              class="px-3.5 py-2.5 rounded-xl bg-[#EBF0EC] hover:bg-[#DCE5DE] text-xs font-semibold text-[#2C3A30] transition">
               Clear
             </button>
           </div>
-          <div id="track-quick-chips" class="flex flex-wrap gap-1.5 pt-0.5">
-            <!-- Quick case chips rendered dynamically -->
+
+          <div class="space-y-1.5">
+            <p class="text-[11px] font-semibold text-[#647568]">Quick Select Case:</p>
+            <div id="track-quick-chips" class="flex flex-wrap gap-1.5"></div>
           </div>
         </div>
 
-        <div id="track-result-container">
-          <!-- Tracked case card rendered dynamically -->
-        </div>
+        <div id="track-result-container"></div>
       </section>
 
-      <!-- ========================================================= -->
-      <!-- VIEW 3: MONTHLY SUMMARY & EXCEL EXPORT                    -->
-      <!-- ========================================================= -->
-      <section id="view-summary" class="hidden space-y-3.5">
-        <!-- Period Selector & Excel Export Header Card -->
+      <!-- VIEW 3: MONTHLY SUMMARY & EXCEL EXPORT -->
+      <section id="view-summary" class="hidden space-y-4">
         <div class="bg-white border border-[#D8E2DA] rounded-2xl p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2">
             <select id="summary-month" aria-label="Select Month"
               class="bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs font-semibold text-[#2C3A30] focus:outline-none focus:border-[#5E7A65]">
-              <option value="01">January</option>
-              <option value="02">February</option>
-              <option value="03">March</option>
-              <option value="04">April</option>
-              <option value="05">May</option>
-              <option value="06">June</option>
-              <option value="07">July</option>
-              <option value="08">August</option>
-              <option value="09">September</option>
               <option value="10">October</option>
               <option value="11">November</option>
               <option value="12" selected>December</option>
             </select>
             <select id="summary-year" aria-label="Select Year"
               class="bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs font-semibold text-[#2C3A30] focus:outline-none focus:border-[#5E7A65]">
-              <option value="2025">2025</option>
               <option value="2026" selected>2026</option>
               <option value="2027">2027</option>
             </select>
           </div>
 
           <button id="btn-export-excel" type="button"
-            class="px-3.5 py-2 rounded-xl bg-[#5E7A65] hover:bg-[#4D6653] active:scale-95 text-white text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition">
+            class="px-4 py-2 rounded-xl bg-[#5E7A65] hover:bg-[#4E6854] active:scale-95 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
             <span>Export Excel</span>
           </button>
         </div>
 
-        <!-- KPI Metrics Grid -->
-        <div id="summary-kpi-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <!-- Rendered dynamically -->
-        </div>
+        <div id="summary-kpi-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        <div id="summary-breakdown-card" class="bg-white border border-[#D8E2DA] rounded-2xl p-4 shadow-2xs space-y-3"></div>
 
-        <!-- Completion Progress Breakdown -->
-        <div id="summary-breakdown-card" class="bg-white border border-[#D8E2DA] rounded-2xl p-4 shadow-2xs space-y-3">
-          <!-- Rendered dynamically -->
-        </div>
-
-        <!-- Monthly Case Log -->
         <div class="space-y-2">
           <h3 class="text-xs font-bold uppercase tracking-wider text-[#647568] px-1">Reports in Selected Period</h3>
-          <div id="summary-month-list" class="space-y-2">
-            <!-- Rendered dynamically -->
-          </div>
+          <div id="summary-month-list" class="space-y-2.5"></div>
         </div>
       </section>
-
     </main>
 
-    <!-- Floating "+" Button (Visible on Reports Tab) -->
-    <button id="fab-add-report" aria-label="Create New Report"
-      class="fixed bottom-[86px] right-5 sm:right-[calc(50%-320px)] md:right-[calc(50%-360px)] z-30 h-12 px-4 py-3 rounded-2xl bg-[#5E7A65] hover:bg-[#4D6653] active:scale-95 text-white shadow-lg shadow-[#5E7A65]/30 flex items-center gap-2 transition">
-      <i data-lucide="plus" class="w-5 h-5"></i>
-      <span class="text-sm font-semibold">New Report</span>
+    <!-- Floating Action Button (+ New Report) -->
+    <button id="fab-add-report" type="button"
+      class="fixed bottom-20 right-4 sm:right-[calc(50%-320px)] md:right-[calc(50%-360px)] z-30 h-12 px-4 rounded-2xl bg-[#5E7A65] hover:bg-[#4E6854] active:scale-95 text-white font-semibold text-xs shadow-lg flex items-center gap-2 transition">
+      <i data-lucide="plus" class="w-4 h-4"></i>
+      <span>New Report</span>
     </button>
 
-    <!-- Frosted-Glass Bottom Navigation Bar -->
-    <nav class="fixed bottom-0 w-full max-w-[480px] sm:max-w-[680px] md:max-w-[760px] z-30 bg-white/90 backdrop-blur-lg border-t border-[#D8E2DA] px-4 pt-2 pb-safe">
-      <div class="grid grid-cols-3 gap-1">
-        <button type="button" data-tab="reports"
-          class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl bg-[#EBF0EC] text-[#2C3A30] font-semibold transition">
-          <i data-lucide="clipboard-list" class="w-4 h-4 mb-0.5 text-[#5E7A65]"></i>
-          <span class="text-[11px]">Reports</span>
-        </button>
-        <button type="button" data-tab="track"
-          class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[#647568] hover:text-[#2C3A30] transition">
-          <i data-lucide="radar" class="w-4 h-4 mb-0.5"></i>
-          <span class="text-[11px]">Track Case</span>
-        </button>
-        <button type="button" data-tab="summary"
-          class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[#647568] hover:text-[#2C3A30] transition">
-          <i data-lucide="bar-chart-3" class="w-4 h-4 mb-0.5"></i>
-          <span class="text-[11px]">Summary</span>
-        </button>
-      </div>
+    <!-- Bottom Navigation Bar -->
+    <nav class="sticky bottom-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#D8E2DA] px-4 pt-2 pb-safe grid grid-cols-3 gap-2">
+      <button type="button" data-tab="reports"
+        class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl bg-[#EBF0EC] text-[#2C3A30] font-semibold transition">
+        <i data-lucide="clipboard-list" class="w-4 h-4 mb-0.5 text-[#5E7A65]"></i>
+        <span class="text-[11px]">Reports</span>
+      </button>
+      <button type="button" data-tab="track"
+        class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[#647568] hover:text-[#2C3A30] transition">
+        <i data-lucide="search-check" class="w-4 h-4 mb-0.5"></i>
+        <span class="text-[11px]">Track Case</span>
+      </button>
+      <button type="button" data-tab="summary"
+        class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[#647568] hover:text-[#2C3A30] transition">
+        <i data-lucide="bar-chart-3" class="w-4 h-4 mb-0.5"></i>
+        <span class="text-[11px]">Summary</span>
+      </button>
     </nav>
 
-    <!-- ========================================================= -->
-    <!-- MODAL 1: REPORT DETAIL & STAGE UPDATE SHEET               -->
-    <!-- ========================================================= -->
-    <div id="modal-detail" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#2C3A30]/40 backdrop-blur-[2px]">
-      <div class="w-full max-w-[480px] max-h-[90vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl border border-[#D8E2DA] p-5 pb-safe animate-sheet shadow-2xl space-y-4">
-        <div class="flex items-start justify-between gap-3 border-b border-[#D8E2DA] pb-3">
+    <!-- Toast Notification Banner -->
+    <div id="toast-banner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-[#2C3A30] text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-[#A7C4AE]"></i>
+      <span id="toast-message">Saved</span>
+    </div>
+
+    <!-- MODAL 1: REPORT DETAIL & STAGE UPDATE -->
+    <div id="modal-detail" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="w-full max-w-[480px] max-h-[90vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 animate-sheet">
+        <div class="flex items-start justify-between gap-3">
           <div>
-            <span id="detail-case-no" class="text-[11px] font-mono font-bold text-[#5E7A65] bg-[#EBF0EC] px-2.5 py-0.5 rounded-lg">CASE-0000</span>
-            <h3 id="detail-title" class="text-base font-bold text-[#2C3A30] mt-1.5">Report Title</h3>
-            <p id="detail-client" class="text-xs text-[#647568]">Department</p>
-            <p id="detail-dates" class="text-[11px] text-[#647568] mt-1">Assigned • Due</p>
+            <span id="detail-case-no" class="text-xs font-mono font-bold text-[#5E7A65] bg-[#EBF0EC] px-2.5 py-1 rounded-lg">CASE-2026-0000</span>
+            <h3 id="detail-title" class="text-base font-bold text-[#2C3A30] mt-2 leading-snug">Report Title</h3>
+            <p id="detail-client" class="text-xs text-[#647568] mt-0.5">Client / Department</p>
           </div>
-          <button id="btn-close-detail" type="button" class="w-8 h-8 rounded-full bg-[#F4F7F4] text-[#647568] hover:text-[#2C3A30] flex items-center justify-center shrink-0">
+          <button id="btn-close-detail" type="button" class="w-8 h-8 rounded-full bg-[#F4F7F4] text-[#647568] flex items-center justify-center">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
 
-        <!-- Stage Selector -->
+        <div id="detail-dates" class="text-xs text-[#647568] bg-[#F4F7F4] px-3 py-2 rounded-xl border border-[#D8E2DA]"></div>
+
         <div class="space-y-1.5">
-          <label class="block text-xs font-semibold text-[#2C3A30]">Update Report Status</label>
+          <label class="text-xs font-bold text-[#2C3A30]">Update Report Stage</label>
           <div class="grid grid-cols-3 gap-2">
-            <button type="button" data-set-status="Assigned" class="status-stage-btn py-2 px-2.5 rounded-xl text-xs font-semibold bg-[#F4F7F4] text-[#647568] border border-[#D8E2DA]">Assigned</button>
-            <button type="button" data-set-status="In Progress" class="status-stage-btn py-2 px-2.5 rounded-xl text-xs font-semibold bg-[#F4F7F4] text-[#647568] border border-[#D8E2DA]">In Progress</button>
-            <button type="button" data-set-status="Submitted" class="status-stage-btn py-2 px-2.5 rounded-xl text-xs font-semibold bg-[#F4F7F4] text-[#647568] border border-[#D8E2DA]">Submitted</button>
+            <button type="button" data-set-status="Assigned" class="status-stage-btn py-2 px-2.5 rounded-xl text-xs font-semibold border">Assigned</button>
+            <button type="button" data-set-status="In Progress" class="status-stage-btn py-2 px-2.5 rounded-xl text-xs font-semibold border">In Progress</button>
+            <button type="button" data-set-status="Submitted" class="status-stage-btn py-2 px-2.5 rounded-xl text-xs font-semibold border">Submitted</button>
           </div>
         </div>
 
-        <!-- Add Progress Note -->
-        <div class="space-y-1.5">
-          <label for="detail-new-note" class="block text-xs font-semibold text-[#2C3A30]">Add Milestone Note</label>
+        <div class="space-y-2">
+          <label class="text-xs font-bold text-[#2C3A30]">Add Milestone / Progress Log</label>
           <div class="flex gap-2">
-            <input id="detail-new-note" type="text" placeholder="Enter field update or review note..."
-              class="flex-1 bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]" />
+            <input id="detail-new-note" type="text" placeholder="Enter status update or review note..."
+              class="flex-1 bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs text-[#2C3A30] focus:outline-none focus:border-[#5E7A65]" />
             <button id="btn-add-note" type="button"
-              class="px-3.5 py-2 rounded-xl bg-[#5E7A65] hover:bg-[#4D6653] text-white text-xs font-semibold transition">
-              Log
+              class="px-3.5 py-2 rounded-xl bg-[#5E7A65] text-white text-xs font-semibold">Add</button>
+          </div>
+          <div id="detail-notes-list" class="space-y-2 max-h-40 overflow-y-auto pt-1"></div>
+        </div>
+
+        <div class="pt-2 border-t border-[#EBF0EC] flex items-center justify-between gap-2">
+          <button id="btn-detail-delete" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100">
+            Delete
+          </button>
+          <button id="btn-detail-track" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#EBF0EC] text-[#2C3A30]">
+            View in Case Tracker →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 2: CREATE NEW REPORT -->
+    <div id="modal-add" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="w-full max-w-[480px] max-h-[90vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 animate-sheet">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-[#2C3A30]">New Report Entry</h3>
+          <button id="btn-close-add" type="button" class="w-8 h-8 rounded-full bg-[#F4F7F4] text-[#647568] flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <form id="form-add-report" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-[#647568] mb-1">Case No. *</label>
+              <input id="input-case-no" type="text" required placeholder="CASE-2026-1050"
+                class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs font-mono uppercase text-[#2C3A30]" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-[#647568] mb-1">Initial Status</label>
+              <select id="input-status"
+                class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs font-semibold text-[#2C3A30]">
+                <option value="Assigned">Assigned</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Submitted">Submitted</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-[#647568] mb-1">Report Title *</label>
+            <input id="input-title" type="text" required placeholder="e.g. Q4 Environmental Site Assessment"
+              class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs text-[#2C3A30]" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-[#647568] mb-1">Client / Department *</label>
+            <input id="input-client" type="text" required placeholder="e.g. Tsuen Wan District Office"
+              class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs text-[#2C3A30]" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-[#647568] mb-1">Assigned Date</label>
+              <input id="input-assigned-date" type="date" value="2026-12-09"
+                class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs text-[#2C3A30]" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-[#647568] mb-1">Due Date</label>
+              <input id="input-due-date" type="date" value="2026-12-22"
+                class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs text-[#2C3A30]" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-[#647568] mb-1">Initial Note (Optional)</label>
+            <input id="input-note" type="text" placeholder="Assigned to field team..."
+              class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs text-[#2C3A30]" />
+          </div>
+
+          <button type="submit"
+            class="w-full py-2.5 rounded-xl bg-[#5E7A65] hover:bg-[#4E6854] text-white text-xs font-bold shadow-sm transition">
+            Save & Sync Report
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL 3: CLOUD SYNC & DEVICES -->
+    <div id="modal-sync" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="w-full max-w-[480px] max-h-[90vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 animate-sheet">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <h3 class="text-base font-bold text-[#2C3A30]">Cloud Sync & Devices</h3>
+            <span id="sync-modal-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Connecting...</span>
+          </div>
+          <button id="btn-close-sync" type="button" class="w-8 h-8 rounded-full bg-[#F4F7F4] text-[#647568] flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <p id="sync-modal-desc" class="text-xs text-[#647568] leading-relaxed">
+          Open SageTrack on both your phone and computer using the same Workspace Sync Code to sync entries automatically.
+        </p>
+
+        <div class="bg-[#F4F7F4] border border-[#D8E2DA] rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-[#647568]">Current Workspace Sync Code</span>
+            <button id="btn-generate-workspace" type="button" class="text-[11px] font-semibold text-[#5E7A65] hover:underline">
+              New Private Code
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span id="current-workspace-code" class="text-base font-mono font-bold text-[#2C3A30] tracking-wide">SAGE-TEAM01</span>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-copy-sync-code" type="button"
+                class="px-3 py-1.5 rounded-xl bg-white border border-[#D8E2DA] text-xs font-semibold text-[#2C3A30] hover:bg-[#EBF0EC]">
+                Copy Code
+              </button>
+              <button id="btn-copy-full-config-link" type="button"
+                class="px-3 py-1.5 rounded-xl bg-[#5E7A65] text-white text-xs font-semibold hover:bg-[#4E6854]">
+                Copy Link
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="text-xs font-bold text-[#2C3A30]">Switch / Join Another Workspace Code</label>
+          <div class="flex gap-2">
+            <input id="input-join-workspace" type="text" placeholder="Enter code e.g. SAGE-8492"
+              class="flex-1 bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs font-mono uppercase text-[#2C3A30]" />
+            <button id="btn-join-workspace" type="button"
+              class="px-4 py-2 rounded-xl bg-[#5E7A65] text-white text-xs font-semibold">
+              Connect
             </button>
           </div>
         </div>
 
-        <!-- Milestone History -->
-        <div class="space-y-1.5">
-          <span class="block text-xs font-semibold text-[#2C3A30]">Activity Timeline</span>
-          <div id="detail-notes-list" class="space-y-2 max-h-40 overflow-y-auto pr-1">
-            <!-- Rendered dynamically -->
-          </div>
-        </div>
-
-        <!-- Footer Actions -->
-        <div class="pt-2 border-t border-[#D8E2DA] flex items-center justify-between gap-2">
-          <button id="btn-detail-delete" type="button"
-            class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold flex items-center gap-1.5 transition">
-            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            <span>Delete</span>
-          </button>
-          <button id="btn-detail-track" type="button"
-            class="px-3.5 py-2 rounded-xl bg-[#EBF0EC] hover:bg-[#DFE7E1] text-[#2C3A30] text-xs font-semibold flex items-center gap-1.5 transition">
-            <i data-lucide="radar" class="w-3.5 h-3.5 text-[#5E7A65]"></i>
-            <span>Open in Tracker</span>
-          </button>
+        <div class="pt-2 border-t border-[#EBF0EC] flex items-center justify-between text-[11px] text-[#647568]">
+          <span>Connected Server: <strong class="text-[#2C3A30]">dsreport-joeyto</strong></span>
+          <span>Session: <code id="sync-device-uid" class="font-mono">initializing...</code></span>
         </div>
       </div>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- MODAL 2: ADD NEW REPORT SHEET                             -->
-    <!-- ========================================================= -->
-    <div id="modal-add" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#2C3A30]/40 backdrop-blur-[2px]">
-      <form id="form-add-report" class="w-full max-w-[480px] max-h-[90vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl border border-[#D8E2DA] p-5 pb-safe animate-sheet shadow-2xl space-y-3.5">
-        <div class="flex items-center justify-between border-b border-[#D8E2DA] pb-3">
-          <div>
-            <h3 class="text-base font-bold text-[#2C3A30]">Create New Report</h3>
-            <p class="text-xs text-[#647568]">Entry syncs automatically across paired devices</p>
-          </div>
-          <button id="btn-close-add" type="button" class="w-8 h-8 rounded-full bg-[#F4F7F4] text-[#647568] hover:text-[#2C3A30] flex items-center justify-center">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label for="input-case-no" class="block text-[11px] font-semibold text-[#647568] mb-1">Case No.</label>
-            <input id="input-case-no" type="text" required
-              class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs font-mono font-bold uppercase text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]" />
-          </div>
-          <div>
-            <label for="input-status" class="block text-[11px] font-semibold text-[#647568] mb-1">Initial Stage</label>
-            <select id="input-status"
-              class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs font-semibold text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]">
-              <option value="Assigned">Assigned</option>
-              <option value="In Progress">In Progress</option>
-              <option value="Submitted">Submitted</option>
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label for="input-title" class="block text-[11px] font-semibold text-[#647568] mb-1">Report Title</label>
-          <input id="input-title" type="text" required placeholder="e.g. Monthly Environmental Compliance Review"
-            class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]" />
-        </div>
-
-        <div>
-          <label for="input-client" class="block text-[11px] font-semibold text-[#647568] mb-1">Department / Client</label>
-          <input id="input-client" type="text" required placeholder="e.g. Civic Infrastructure Dept."
-            class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]" />
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label for="input-assigned-date" class="block text-[11px] font-semibold text-[#647568] mb-1">Assigned Date</label>
-            <input id="input-assigned-date" type="date" required
-              class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]" />
-          </div>
-          <div>
-            <label for="input-due-date" class="block text-[11px] font-semibold text-[#647568] mb-1">Due Date</label>
-            <input id="input-due-date" type="date"
-              class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]" />
-          </div>
-        </div>
-
-        <div>
-          <label for="input-note" class="block text-[11px] font-semibold text-[#647568] mb-1">Initial Note (Optional)</label>
-          <input id="input-note" type="text" placeholder="Add kickoff instructions or scope notes..."
-            class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]" />
-        </div>
-
-        <button type="submit"
-          class="w-full py-2.5 rounded-xl bg-[#5E7A65] hover:bg-[#4D6653] active:scale-[0.99] text-white text-xs font-semibold shadow-sm transition">
-          Save & Sync Report
-        </button>
-      </form>
-    </div>
-
-    <!-- ========================================================= -->
-    <!-- MODAL 3: BACKUP & DATA MANAGEMENT                         -->
-    <!-- ========================================================= -->
-    <div id="modal-backup" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#2C3A30]/40 backdrop-blur-[2px]">
-      <div class="w-full max-w-[480px] bg-white rounded-t-3xl sm:rounded-3xl border border-[#D8E2DA] p-5 pb-safe animate-sheet shadow-2xl space-y-3.5">
-        <div class="flex items-center justify-between border-b border-[#D8E2DA] pb-3">
-          <div>
-            <h3 class="text-base font-bold text-[#2C3A30]">Data & Backup Tools</h3>
-            <p class="text-xs text-[#647568]">Export JSON archive, restore records, or reset sample data</p>
-          </div>
-          <button id="btn-close-backup" type="button" class="w-8 h-8 rounded-full bg-[#F4F7F4] text-[#647568] hover:text-[#2C3A30] flex items-center justify-center">
+    <!-- MODAL 4: LOCAL BACKUP & DATA -->
+    <div id="modal-backup" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="w-full max-w-[480px] max-h-[90vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 animate-sheet">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-[#2C3A30]">Backup & Data Tools</h3>
+          <button id="btn-close-backup" type="button" class="w-8 h-8 rounded-full bg-[#F4F7F4] text-[#647568] flex items-center justify-center">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
 
         <div class="space-y-2.5">
           <button id="btn-export-json" type="button"
-            class="w-full py-3 px-4 rounded-xl bg-[#F4F7F4] hover:bg-[#EBF0EC] border border-[#D8E2DA] text-left flex items-center justify-between transition">
-            <div class="flex items-center gap-3">
-              <i data-lucide="download" class="w-4 h-4 text-[#5E7A65]"></i>
-              <div>
-                <p class="text-xs font-semibold text-[#2C3A30]">Download JSON Backup</p>
-                <p class="text-[11px] text-[#647568]">Save a full snapshot of all reports</p>
-              </div>
-            </div>
+            class="w-full py-2.5 px-4 rounded-xl bg-[#F4F7F4] hover:bg-[#EBF0EC] border border-[#D8E2DA] text-xs font-semibold text-[#2C3A30] flex items-center justify-between">
+            <span>Download Local JSON Backup</span>
+            <i data-lucide="download" class="w-4 h-4 text-[#5E7A65]"></i>
           </button>
 
-          <label class="w-full py-3 px-4 rounded-xl bg-[#F4F7F4] hover:bg-[#EBF0EC] border border-[#D8E2DA] text-left flex items-center justify-between cursor-pointer transition">
-            <div class="flex items-center gap-3">
-              <i data-lucide="upload" class="w-4 h-4 text-[#5E7A65]"></i>
-              <div>
-                <p class="text-xs font-semibold text-[#2C3A30]">Restore from JSON File</p>
-                <p class="text-[11px] text-[#647568]">Import and sync backup across devices</p>
-              </div>
-            </div>
-            <input id="input-import-json" type="file" accept="application/json" class="hidden" />
+          <label class="w-full py-2.5 px-4 rounded-xl bg-[#F4F7F4] hover:bg-[#EBF0EC] border border-[#D8E2DA] text-xs font-semibold text-[#2C3A30] flex items-center justify-between cursor-pointer">
+            <span>Restore from JSON Backup</span>
+            <i data-lucide="upload" class="w-4 h-4 text-[#5E7A65]"></i>
+            <input id="input-import-json" type="file" accept=".json" class="hidden" />
           </label>
 
           <button id="btn-reset-demo" type="button"
-            class="w-full py-3 px-4 rounded-xl bg-rose-50/70 hover:bg-rose-50 border border-rose-200 text-left flex items-center justify-between transition">
-            <div class="flex items-center gap-3">
-              <i data-lucide="rotate-ccw" class="w-4 h-4 text-rose-600"></i>
-              <div>
-                <p class="text-xs font-semibold text-rose-800">Reset Demo Sample Data</p>
-                <p class="text-[11px] text-rose-600">Restore default Oct–Dec 2026 cases</p>
-              </div>
-            </div>
+            class="w-full py-2.5 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-semibold text-amber-900 flex items-center justify-between">
+            <span>Restore Sample Demo Reports</span>
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
           </button>
         </div>
       </div>
-    </div>
-
-    <!-- ========================================================= -->
-    <!-- MODAL 4: CLOUD SYNC & CROSS-DEVICE PAIRING                -->
-    <!-- ========================================================= -->
-    <div id="modal-sync" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#2C3A30]/40 backdrop-blur-[2px]">
-      <div class="w-full max-w-[480px] max-h-[90vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl border border-[#D8E2DA] p-5 pb-safe animate-sheet shadow-2xl space-y-4">
-        <div class="flex items-center justify-between border-b border-[#D8E2DA] pb-3">
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-[#EBF0EC] text-[#5E7A65] flex items-center justify-center">
-              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-            </div>
-            <div>
-              <h3 class="text-base font-bold text-[#2C3A30]">Cloud Sync & Devices</h3>
-              <p id="sync-modal-subtitle" class="text-xs text-[#647568]">Real-time mobile & computer sync</p>
-            </div>
-          </div>
-          <button id="btn-close-sync" class="w-8 h-8 rounded-full bg-[#F4F7F4] text-[#647568] hover:text-[#2C3A30] flex items-center justify-center">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </div>
-
-        <!-- Live Connection Banner -->
-        <div id="sync-connection-card" class="bg-[#F4F7F4] border border-[#D8E2DA] rounded-2xl p-3.5 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#647568]">Sync Status</span>
-            <span id="sync-modal-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EBF0EC] text-[#5E7A65]">Connecting...</span>
-          </div>
-          <p id="sync-modal-desc" class="text-xs text-[#2C3A30] leading-relaxed">
-            Pair your phone and computer using the same Workspace Sync Code below to view and update reports in real time.
-          </p>
-          <div class="pt-1 flex items-center justify-between text-[11px] text-[#647568] border-t border-[#D8E2DA]/70">
-            <span>Device ID:</span>
-            <span id="sync-device-uid" class="font-mono text-[10px] text-[#2C3A30] truncate max-w-[210px]">Authenticating...</span>
-          </div>
-        </div>
-
-        <!-- Active Workspace Sync Code -->
-        <div class="space-y-2">
-          <label class="block text-xs font-semibold text-[#2C3A30]">Current Workspace Sync Code</label>
-          <div class="flex items-center gap-2">
-            <div class="flex-1 bg-[#EBF0EC]/80 border border-[#B9CBBF] rounded-xl px-3.5 py-2.5 flex items-center justify-between">
-              <span id="current-workspace-code" class="text-sm font-bold tracking-wider text-[#2C3A30] font-mono">SAGE-DEFAULT</span>
-              <span class="text-[10px] font-semibold text-[#5E7A65] bg-white px-2 py-0.5 rounded-md border border-[#D8E2DA]">Active</span>
-            </div>
-            <button id="btn-copy-sync-code" type="button" title="Copy Sync Code"
-              class="px-3.5 py-2.5 rounded-xl bg-[#5E7A65] hover:bg-[#4D6653] active:scale-95 text-white text-xs font-semibold flex items-center gap-1.5 transition shrink-0">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-              <span>Copy</span>
-            </button>
-          </div>
-          <p class="text-[11px] text-[#647568]">
-            Open SageTrack on your computer or iPhone, tap the Cloud button, and enter this exact code to link both devices.
-          </p>
-        </div>
-
-        <!-- Switch or Join Another Workspace Code -->
-        <div class="pt-2 border-t border-[#D8E2DA] space-y-2">
-          <label for="input-join-workspace" class="block text-xs font-semibold text-[#2C3A30]">Link Another Device / Change Code</label>
-          <div class="flex gap-2">
-            <input id="input-join-workspace" type="text" placeholder="e.g. SAGE-8492"
-              class="flex-1 bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl px-3 py-2 text-xs font-bold font-mono uppercase text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]" />
-            <button id="btn-join-workspace" type="button"
-              class="px-3.5 py-2 rounded-xl bg-[#2C3A30] hover:bg-[#3F5245] active:scale-95 text-white text-xs font-semibold transition">
-              Connect
-            </button>
-            <button id="btn-generate-workspace" type="button" title="Generate New Private Sync Code"
-              class="px-3 py-2 rounded-xl bg-[#EBF0EC] hover:bg-[#DFE7E1] text-[#5E7A65] border border-[#D8E2DA] text-xs font-semibold transition">
-              New Code
-            </button>
-          </div>
-        </div>
-
-        <!-- Custom Cloud Server Setup (For Safari / Standalone Mobile & Desktop Use) -->
-        <div class="pt-3 border-t border-[#D8E2DA] space-y-2">
-          <div class="flex items-center justify-between">
-            <label for="input-custom-cloud-config" class="block text-xs font-semibold text-[#2C3A30]">Standalone Cloud Server Config</label>
-            <span id="custom-config-status-tag" class="text-[10px] font-semibold text-[#647568] bg-[#F4F7F4] px-2 py-0.5 rounded-md border border-[#D8E2DA]">Default / Not Set</span>
-          </div>
-          <p class="text-[11px] text-[#647568] leading-relaxed">
-            Running outside the preview (e.g. Safari on iPhone or standalone HTML)? Paste your Web App Cloud Config JSON below so both devices sync anywhere.
-          </p>
-          <textarea id="input-custom-cloud-config" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'
-            class="w-full bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl p-2.5 text-[11px] font-mono text-[#2C3A30] focus:outline-none focus:bg-white focus:border-[#5E7A65]"></textarea>
-          <div class="flex items-center gap-2">
-            <button id="btn-save-custom-config" type="button"
-              class="flex-1 py-2 px-3 rounded-xl bg-[#5E7A65] hover:bg-[#4D6653] active:scale-95 text-white text-xs font-semibold transition">
-              Save & Connect Server
-            </button>
-            <button id="btn-copy-full-config-link" type="button" title="Copy Shareable Link with Config & Code"
-              class="py-2 px-3 rounded-xl bg-[#EBF0EC] hover:bg-[#DFE7E1] text-[#2C3A30] border border-[#D8E2DA] text-xs font-semibold transition">
-              Copy Setup Link
-            </button>
-            <button id="btn-clear-custom-config" type="button" title="Clear Custom Config"
-              class="py-2 px-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition">
-              Clear
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Custom Non-Blocking Toast Notification -->
-    <div id="toast-banner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[60] bg-[#2C3A30] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 transition">
-      <i data-lucide="check-circle" class="w-4 h-4 text-[#7D9B84]"></i>
-      <span id="toast-message">Action completed</span>
     </div>
 
   </div>
 
   <!-- ========================================================= -->
-  <!-- APPLICATION LOGIC (STATE, FIREBASE SYNC & EXCEL EXPORT)   -->
+  <!-- APPLICATION LOGIC (STATE, FIREBASE RTDB & EXCEL EXPORT)   -->
   <!-- ========================================================= -->
   <script type="module">
-    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
-      initializeFirestore,
-      doc,
-      setDoc,
-      deleteDoc,
-      onSnapshot,
-      collection
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+      getDatabase,
+      ref,
+      set,
+      remove,
+      onValue,
+      off
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 
     (async function () {
       const STORAGE_KEY = 'sagetrack_reports_v1';
       const CUSTOM_CONFIG_KEY = 'sagetrack_custom_cloud_config_v1';
       const appId = typeof __app_id !== 'undefined' ? __app_id : 'sagetrack-default';
 
-      let db = null;
+      let rtdb = null;
       let auth = null;
       let currentUser = null;
-      let unsubscribeWorkspace = null;
+      let activeDbRef = null;
       let activeTab = 'reports';
       let activeFilter = 'All';
       let selectedReportId = null;
 
-      // Default demo records for Oct–Dec 2026
       function getDefaultReports() {
         return [
           {
-            id: 'rep-1042',
-            caseNo: 'CASE-2026-1042',
-            title: 'Q4 Coastal Drainage & Flood Resilience Audit',
-            client: 'Civil Engineering & Drainage Dept.',
-            status: 'In Progress',
-            assignedDate: '2026-12-02',
-            dueDate: '2026-12-18',
-            notes: [
-              { timestamp: '2026-12-02 09:30', text: 'Case assigned to field assessment unit.' },
-              { timestamp: '2026-12-06 14:15', text: 'Site inspection completed; compiling hydraulic telemetry.' }
-            ]
-          },
-          {
-            id: 'rep-1043',
-            caseNo: 'CASE-2026-1043',
-            title: 'Urban Canopy & Hillside Slope Stability Review',
-            client: 'Parks & Geotechnical Services',
+            id: 'rep-1045',
+            caseNo: 'CASE-2026-1045',
+            title: 'Tsuen Wan Drainage & Slope Inspection Report',
+            client: 'Drainage Services Dept.',
             status: 'Assigned',
-            assignedDate: '2026-12-04',
-            dueDate: '2026-12-22',
+            assignedDate: '2026-12-08',
+            dueDate: '2026-12-21',
             notes: [
-              { timestamp: '2026-12-04 11:00', text: 'Initial survey packet issued to inspector.' }
+              { timestamp: '2026-12-08 09:30', text: 'Case assigned to field inspection engineer.' }
             ]
           },
           {
             id: 'rep-1044',
             caseNo: 'CASE-2026-1044',
-            title: 'Municipal Water Quality & Reservoir Safety Log',
-            client: 'Water Supplies & Quality Division',
+            title: 'West Harbor Pumping Station Safety Audit',
+            client: 'Harbor Infrastructure Unit',
+            status: 'In Progress',
+            assignedDate: '2026-12-04',
+            dueDate: '2026-12-18',
+            notes: [
+              { timestamp: '2026-12-04 10:15', text: 'Initial documentation received.' },
+              { timestamp: '2026-12-07 15:40', text: 'On-site valve pressure inspection completed.' }
+            ]
+          },
+          {
+            id: 'rep-1043',
+            caseNo: 'CASE-2026-1043',
+            title: 'Shing Mun River Water Quality Compliance',
+            client: 'Environmental Monitoring Div.',
             status: 'Submitted',
             assignedDate: '2026-12-01',
-            dueDate: '2026-12-08',
+            dueDate: '2026-12-10',
             notes: [
-              { timestamp: '2026-12-01 08:45', text: 'Lab sampling initiated across 6 checkpoints.' },
-              { timestamp: '2026-12-07 16:20', text: 'Final compliance report verified and submitted.' }
+              { timestamp: '2026-12-01 11:00', text: 'Lab sampling initiated.' },
+              { timestamp: '2026-12-06 16:20', text: 'Final signed report submitted to supervisor.' }
             ]
           },
           {
-            id: 'rep-1045',
-            caseNo: 'CASE-2026-1045',
-            title: 'Public Transit Solar Canopy Energy Assessment',
-            client: 'Sustainable Transport Office',
-            status: 'Assigned',
-            assignedDate: '2026-12-08',
-            dueDate: '2026-12-28',
-            notes: [
-              { timestamp: '2026-12-08 10:10', text: 'Awaiting baseline inverter output logs.' }
-            ]
-          },
-          {
-            id: 'rep-1038',
-            caseNo: 'CASE-2026-1038',
-            title: 'November Air Quality & Emissions Compliance',
-            client: 'Environmental Protection Bureau',
+            id: 'rep-1042',
+            caseNo: 'CASE-2026-1042',
+            title: 'Kwai Chung Culvert Structural Review',
+            client: 'Civil Engineering Office',
             status: 'Submitted',
-            assignedDate: '2026-11-05',
-            dueDate: '2026-11-25',
+            assignedDate: '2026-11-18',
+            dueDate: '2026-11-30',
             notes: [
-              { timestamp: '2026-11-24 17:00', text: 'Submitted to regional directorate.' }
+              { timestamp: '2026-11-29 14:10', text: 'Submitted and archived for November cycle.' }
             ]
           },
           {
-            id: 'rep-1029',
-            caseNo: 'CASE-2026-1029',
-            title: 'October Heritage Trail Bridge Structural Check',
-            client: 'Public Works Maintenance',
+            id: 'rep-1041',
+            caseNo: 'CASE-2026-1041',
+            title: 'North District Stormwater Telemetry Check',
+            client: 'Regional Operations',
             status: 'Submitted',
-            assignedDate: '2026-10-10',
-            dueDate: '2026-10-29',
+            assignedDate: '2026-10-14',
+            dueDate: '2026-10-28',
             notes: [
-              { timestamp: '2026-10-28 15:40', text: 'All structural load checks passed and archived.' }
+              { timestamp: '2026-10-27 17:05', text: 'All telemetry nodes verified and submitted.' }
             ]
           }
         ];
@@ -661,21 +550,155 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return parsed;
+            }
           }
         } catch (e) {
-          console.warn('Local storage read failed:', e);
+          // Ignore storage read errors
         }
         return getDefaultReports();
       }
-
-      let reports = loadLocalReports();
 
       function saveLocalReports() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(reports));
         } catch (e) {
-          console.warn('Local storage save failed:', e);
+          // Ignore storage quota errors
+        }
+      }
+
+      let reports = loadLocalReports();
+
+      function getWorkspaceDbRef() {
+        return ref(rtdb, `artifacts/${appId}/public/data/workspace_${workspaceCode}`);
+      }
+
+      async function pushReportToCloud(report) {
+        if (!rtdb || !currentUser) return;
+        try {
+          const itemRef = ref(rtdb, `artifacts/${appId}/public/data/workspace_${workspaceCode}/${report.id}`);
+          await set(itemRef, report);
+        } catch (err) {
+          console.error('Realtime Database write failed:', err);
+        }
+      }
+
+      async function deleteReportFromCloud(reportId) {
+        if (!rtdb || !currentUser) return;
+        try {
+          const itemRef = ref(rtdb, `artifacts/${appId}/public/data/workspace_${workspaceCode}/${reportId}`);
+          await remove(itemRef);
+        } catch (err) {
+          console.error('Realtime Database delete failed:', err);
+        }
+      }
+
+      async function seedWorkspaceIfEmpty() {
+        const initialMap = {};
+        for (const rep of reports) {
+          initialMap[rep.id] = rep;
+        }
+        await set(getWorkspaceDbRef(), initialMap);
+      }
+
+      function subscribeToWorkspace() {
+        if (!rtdb || !currentUser) return;
+        if (activeDbRef) {
+          off(activeDbRef);
+          activeDbRef = null;
+        }
+
+        updateSyncUI('syncing');
+        activeDbRef = getWorkspaceDbRef();
+
+        onValue(
+          activeDbRef,
+          async (snapshot) => {
+            if (!snapshot.exists()) {
+              await seedWorkspaceIfEmpty();
+              updateSyncUI('synced');
+              return;
+            }
+            const rawVal = snapshot.val();
+            const cloudList = [];
+            if (rawVal && typeof rawVal === 'object') {
+              Object.values(rawVal).forEach((item) => {
+                if (item && item.id) {
+                  // Ensure notes is always an array even if stored as an object in RTDB
+                  if (item.notes && !Array.isArray(item.notes)) {
+                    item.notes = Object.values(item.notes);
+                  } else if (!item.notes) {
+                    item.notes = [];
+                  }
+                  cloudList.push(item);
+                }
+              });
+            }
+            cloudList.sort((a, b) => (b.assignedDate || '').localeCompare(a.assignedDate || ''));
+            reports = cloudList;
+            saveLocalReports();
+            refreshActiveViews();
+            updateSyncUI('synced');
+          },
+          (error) => {
+            console.error('Realtime Database listener error:', error);
+            updateSyncUI('offline', 'Unable to sync with Realtime Database. Check Realtime Database Rules & Anonymous Auth.');
+          }
+        );
+      }
+
+      async function initCloudSync() {
+        const DEFAULT_FIREBASE_CONFIG = {
+          apiKey: "AIzaSyDf3Xwb6hpkZXBYq0zuoRL6Fv39VWsP_MA",
+          authDomain: "dsreport-joeyto.firebaseapp.com",
+          databaseURL: "https://dsreport-joeyto-default-rtdb.firebaseio.com",
+          projectId: "dsreport-joeyto",
+          storageBucket: "dsreport-joeyto.firebasestorage.app",
+          messagingSenderId: "880727024127",
+          appId: "1:880727024127:web:6328a1841f222b421587ca",
+          measurementId: "G-RTJX7W0G9B"
+        };
+
+        let firebaseConfig = DEFAULT_FIREBASE_CONFIG;
+        const storedCustom = getStoredCustomCloudConfig();
+        if (storedCustom) {
+          firebaseConfig = storedCustom;
+        } else if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          try {
+            const parsedEnv = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+            if (parsedEnv && parsedEnv.databaseURL) {
+              firebaseConfig = parsedEnv;
+            }
+          } catch (e) {
+            firebaseConfig = DEFAULT_FIREBASE_CONFIG;
+          }
+        }
+
+        try {
+          updateSyncUI('syncing');
+          const app = initializeApp(firebaseConfig);
+          rtdb = getDatabase(app);
+          auth = getAuth(app);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            const cred = await signInWithCustomToken(auth, __initial_auth_token);
+            currentUser = cred.user;
+          } else {
+            const cred = await signInAnonymously(auth);
+            currentUser = cred.user;
+          }
+
+          const uidEl = document.getElementById('sync-device-uid');
+          if (uidEl && currentUser) {
+            uidEl.textContent = currentUser.uid;
+          }
+
+          syncUrlHashWithCode();
+          subscribeToWorkspace();
+        } catch (err) {
+          console.error('Firebase Auth/RTDB Init error:', err);
+          updateSyncUI('offline', 'Could not reach Realtime Database. Verify Anonymous Auth & RTDB Rules in Firebase Console.');
         }
       }
 
@@ -817,125 +840,6 @@
           if (desc) {
             desc.textContent = detailText || 'Cloud server unavailable in this environment. Entries are safely stored on this device.';
           }
-        }
-      }
-
-      function getWorkspaceCollectionRef() {
-        return collection(db, 'artifacts', appId, 'public', 'data', `workspace_${workspaceCode}`);
-      }
-
-      async function pushReportToCloud(report) {
-        if (!db || !currentUser) return;
-        try {
-          const ref = doc(db, 'artifacts', appId, 'public', 'data', `workspace_${workspaceCode}`, report.id);
-          await setDoc(ref, report, { merge: true });
-        } catch (err) {
-          console.error('Cloud write failed:', err);
-        }
-      }
-
-      async function deleteReportFromCloud(reportId) {
-        if (!db || !currentUser) return;
-        try {
-          const ref = doc(db, 'artifacts', appId, 'public', 'data', `workspace_${workspaceCode}`, reportId);
-          await deleteDoc(ref);
-        } catch (err) {
-          console.error('Cloud delete failed:', err);
-        }
-      }
-
-      async function seedWorkspaceIfEmpty() {
-        for (const rep of reports) {
-          await pushReportToCloud(rep);
-        }
-      }
-
-      function subscribeToWorkspace() {
-        if (!db || !currentUser) return;
-        if (unsubscribeWorkspace) {
-          unsubscribeWorkspace();
-          unsubscribeWorkspace = null;
-        }
-
-        updateSyncUI('syncing');
-        const colRef = getWorkspaceCollectionRef();
-
-        unsubscribeWorkspace = onSnapshot(
-          colRef,
-          async (snapshot) => {
-            if (snapshot.empty) {
-              await seedWorkspaceIfEmpty();
-              updateSyncUI('synced');
-              return;
-            }
-            const cloudList = [];
-            snapshot.forEach((docSnap) => {
-              const data = docSnap.data();
-              if (data && data.id) {
-                cloudList.push(data);
-              }
-            });
-            cloudList.sort((a, b) => (b.assignedDate || '').localeCompare(a.assignedDate || ''));
-            reports = cloudList;
-            saveLocalReports();
-            refreshActiveViews();
-            updateSyncUI('synced');
-          },
-          (error) => {
-            console.error('Snapshot listener error:', error);
-            updateSyncUI('offline', 'Unable to sync with server right now. Working offline with local backup.');
-          }
-        );
-      }
-
-      async function initCloudSync() {
-        const DEFAULT_FIREBASE_CONFIG = {
-          apiKey: "AIzaSyDf3Xwb6hpkZXBYq0zuoRL6Fv39VWsP_MA",
-          authDomain: "dsreport-joeyto.firebaseapp.com",
-          databaseURL: "https://dsreport-joeyto-default-rtdb.firebaseio.com",
-          projectId: "dsreport-joeyto",
-          storageBucket: "dsreport-joeyto.firebasestorage.app",
-          messagingSenderId: "880727024127",
-          appId: "1:880727024127:web:6328a1841f222b421587ca",
-          measurementId: "G-RTJX7W0G9B"
-        };
-
-        let firebaseConfig = DEFAULT_FIREBASE_CONFIG;
-        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-          try {
-            firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
-          } catch (e) {
-            firebaseConfig = DEFAULT_FIREBASE_CONFIG;
-          }
-        }
-
-        try {
-          updateSyncUI('syncing');
-          const app = initializeApp(firebaseConfig);
-          // Use experimentalForceLongPolling for reliable iOS Safari & WebKit connectivity
-          db = initializeFirestore(app, {
-            experimentalForceLongPolling: true
-          });
-          auth = getAuth(app);
-
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            const cred = await signInWithCustomToken(auth, __initial_auth_token);
-            currentUser = cred.user;
-          } else {
-            const cred = await signInAnonymously(auth);
-            currentUser = cred.user;
-          }
-
-          const uidEl = document.getElementById('sync-device-uid');
-          if (uidEl && currentUser) {
-            uidEl.textContent = currentUser.uid;
-          }
-
-          syncUrlHashWithCode();
-          subscribeToWorkspace();
-        } catch (err) {
-          console.error('Firebase Auth/Init error:', err);
-          updateSyncUI('offline', 'Safari could not reach the sync server. Verify Anonymous Auth & Firestore Rules in Firebase Console.');
         }
       }
 
@@ -1625,7 +1529,7 @@
           }
           const textarea = document.getElementById('input-custom-cloud-config');
           if (textarea) textarea.value = '';
-          db = null;
+          rtdb = null;
           currentUser = null;
           await initCloudSync();
           showToast('Custom server config cleared');
