@@ -536,8 +536,121 @@
       collection
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    (function () {
-// ... existing code ... -->
+    (async function () {
+      const STORAGE_KEY = 'sagetrack_reports_v1';
+      const appId = typeof __app_id !== 'undefined' ? __app_id : 'sagetrack-default';
+
+      let db = null;
+      let auth = null;
+      let currentUser = null;
+      let unsubscribeWorkspace = null;
+      let activeTab = 'reports';
+      let activeFilter = 'All';
+      let selectedReportId = null;
+
+      // Default demo records for Oct–Dec 2026
+      function getDefaultReports() {
+        return [
+          {
+            id: 'rep-1042',
+            caseNo: 'CASE-2026-1042',
+            title: 'Q4 Coastal Drainage & Flood Resilience Audit',
+            client: 'Civil Engineering & Drainage Dept.',
+            status: 'In Progress',
+            assignedDate: '2026-12-02',
+            dueDate: '2026-12-18',
+            notes: [
+              { timestamp: '2026-12-02 09:30', text: 'Case assigned to field assessment unit.' },
+              { timestamp: '2026-12-06 14:15', text: 'Site inspection completed; compiling hydraulic telemetry.' }
+            ]
+          },
+          {
+            id: 'rep-1043',
+            caseNo: 'CASE-2026-1043',
+            title: 'Urban Canopy & Hillside Slope Stability Review',
+            client: 'Parks & Geotechnical Services',
+            status: 'Assigned',
+            assignedDate: '2026-12-04',
+            dueDate: '2026-12-22',
+            notes: [
+              { timestamp: '2026-12-04 11:00', text: 'Initial survey packet issued to inspector.' }
+            ]
+          },
+          {
+            id: 'rep-1044',
+            caseNo: 'CASE-2026-1044',
+            title: 'Municipal Water Quality & Reservoir Safety Log',
+            client: 'Water Supplies & Quality Division',
+            status: 'Submitted',
+            assignedDate: '2026-12-01',
+            dueDate: '2026-12-08',
+            notes: [
+              { timestamp: '2026-12-01 08:45', text: 'Lab sampling initiated across 6 checkpoints.' },
+              { timestamp: '2026-12-07 16:20', text: 'Final compliance report verified and submitted.' }
+            ]
+          },
+          {
+            id: 'rep-1045',
+            caseNo: 'CASE-2026-1045',
+            title: 'Public Transit Solar Canopy Energy Assessment',
+            client: 'Sustainable Transport Office',
+            status: 'Assigned',
+            assignedDate: '2026-12-08',
+            dueDate: '2026-12-28',
+            notes: [
+              { timestamp: '2026-12-08 10:10', text: 'Awaiting baseline inverter output logs.' }
+            ]
+          },
+          {
+            id: 'rep-1038',
+            caseNo: 'CASE-2026-1038',
+            title: 'November Air Quality & Emissions Compliance',
+            client: 'Environmental Protection Bureau',
+            status: 'Submitted',
+            assignedDate: '2026-11-05',
+            dueDate: '2026-11-25',
+            notes: [
+              { timestamp: '2026-11-24 17:00', text: 'Submitted to regional directorate.' }
+            ]
+          },
+          {
+            id: 'rep-1029',
+            caseNo: 'CASE-2026-1029',
+            title: 'October Heritage Trail Bridge Structural Check',
+            client: 'Public Works Maintenance',
+            status: 'Submitted',
+            assignedDate: '2026-10-10',
+            dueDate: '2026-10-29',
+            notes: [
+              { timestamp: '2026-10-28 15:40', text: 'All structural load checks passed and archived.' }
+            ]
+          }
+        ];
+      }
+
+      function loadLocalReports() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (e) {
+          console.warn('Local storage read failed:', e);
+        }
+        return getDefaultReports();
+      }
+
+      let reports = loadLocalReports();
+
+      function saveLocalReports() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(reports));
+        } catch (e) {
+          console.warn('Local storage save failed:', e);
+        }
+      }
+
       // Workspace Sync Code allows instant cross-device pairing between mobile & computer
       function getInitialWorkspaceCode() {
         const params = new URLSearchParams(window.location.search);
@@ -573,7 +686,122 @@
       }
 
       function updateSyncUI(state, detailText) {
-// ... existing code ... -->
+        const dot = document.getElementById('sync-status-dot');
+        const label = document.getElementById('sync-status-label');
+        const badge = document.getElementById('sync-modal-badge');
+        const desc = document.getElementById('sync-modal-desc');
+
+        if (state === 'synced') {
+          if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          if (label) label.textContent = 'Synced';
+          if (badge) {
+            badge.textContent = `Connected • ${workspaceCode}`;
+            badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+          }
+          if (desc) {
+            desc.textContent = detailText || 'Live cloud sync active. Any changes made on your phone or computer appear automatically.';
+          }
+        } else if (state === 'syncing') {
+          if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+          if (label) label.textContent = 'Syncing...';
+          if (badge) {
+            badge.textContent = 'Connecting...';
+            badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+          }
+        } else {
+          if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+          if (label) label.textContent = 'Local Only';
+          if (badge) {
+            badge.textContent = 'Offline / Local Mode';
+            badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700';
+          }
+          if (desc) {
+            desc.textContent = detailText || 'Cloud server unavailable in this environment. Entries are safely stored on this device.';
+          }
+        }
+      }
+
+      function getWorkspaceCollectionRef() {
+        return collection(db, 'artifacts', appId, 'public', 'data', `workspace_${workspaceCode}`);
+      }
+
+      async function pushReportToCloud(report) {
+        if (!db || !currentUser) return;
+        try {
+          const ref = doc(db, 'artifacts', appId, 'public', 'data', `workspace_${workspaceCode}`, report.id);
+          await setDoc(ref, report, { merge: true });
+        } catch (err) {
+          console.error('Cloud write failed:', err);
+        }
+      }
+
+      async function deleteReportFromCloud(reportId) {
+        if (!db || !currentUser) return;
+        try {
+          const ref = doc(db, 'artifacts', appId, 'public', 'data', `workspace_${workspaceCode}`, reportId);
+          await deleteDoc(ref);
+        } catch (err) {
+          console.error('Cloud delete failed:', err);
+        }
+      }
+
+      async function seedWorkspaceIfEmpty() {
+        for (const rep of reports) {
+          await pushReportToCloud(rep);
+        }
+      }
+
+      function subscribeToWorkspace() {
+        if (!db || !currentUser) return;
+        if (unsubscribeWorkspace) {
+          unsubscribeWorkspace();
+          unsubscribeWorkspace = null;
+        }
+
+        updateSyncUI('syncing');
+        const colRef = getWorkspaceCollectionRef();
+
+        unsubscribeWorkspace = onSnapshot(
+          colRef,
+          async (snapshot) => {
+            if (snapshot.empty) {
+              await seedWorkspaceIfEmpty();
+              updateSyncUI('synced');
+              return;
+            }
+            const cloudList = [];
+            snapshot.forEach((docSnap) => {
+              const data = docSnap.data();
+              if (data && data.id) {
+                cloudList.push(data);
+              }
+            });
+            cloudList.sort((a, b) => (b.assignedDate || '').localeCompare(a.assignedDate || ''));
+            reports = cloudList;
+            saveLocalReports();
+            refreshActiveViews();
+            updateSyncUI('synced');
+          },
+          (error) => {
+            console.error('Snapshot listener error:', error);
+            updateSyncUI('offline', 'Unable to sync with server right now. Working offline with local backup.');
+          }
+        );
+      }
+
+      async function initCloudSync() {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          updateSyncUI('offline', 'No cloud configuration found. Running in offline local mode.');
+          return;
+        }
+        let firebaseConfig = null;
+        try {
+          firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+        } catch (e) {
+          updateSyncUI('offline', 'Invalid cloud configuration.');
+          return;
+        }
+
         try {
           updateSyncUI('syncing');
           const app = initializeApp(firebaseConfig);
@@ -604,8 +832,640 @@
         }
       }
 
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function nowTimestamp() {
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      }
+
+      function showToast(msg) {
+        const banner = document.getElementById('toast-banner');
+        const label = document.getElementById('toast-message');
+        if (!banner || !label) return;
+        label.textContent = msg;
+        banner.classList.remove('hidden');
+        clearTimeout(window.__sageToastTimer);
+        window.__sageToastTimer = setTimeout(() => {
+          banner.classList.add('hidden');
+        }, 2600);
+      }
+
+      function getStatusBadge(status) {
+        if (status === 'Submitted') {
+          return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#EBF0EC] text-[#465E4C] border border-[#B9CBBF]">Submitted</span>';
+        }
+        if (status === 'In Progress') {
+          return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">In Progress</span>';
+        }
+        return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">Assigned</span>';
+      }
+
+      function renderTopMonthlyBar() {
+        const currentYm = '2026-12';
+        const monthReports = reports.filter((r) => (r.assignedDate || '').startsWith(currentYm));
+        const assignedCount = monthReports.length;
+        const submittedCount = monthReports.filter((r) => r.status === 'Submitted').length;
+        const pendingCount = assignedCount - submittedCount;
+
+        const elAssigned = document.getElementById('top-stat-assigned');
+        const elSubmitted = document.getElementById('top-stat-submitted');
+        const elPending = document.getElementById('top-stat-pending');
+        if (elAssigned) elAssigned.textContent = assignedCount;
+        if (elSubmitted) elSubmitted.textContent = submittedCount;
+        if (elPending) elPending.textContent = pendingCount;
+      }
+
+      function renderReportsTab() {
+        const searchEl = document.getElementById('reports-search');
+        const query = (searchEl ? searchEl.value : '').trim().toLowerCase();
+
+        const countAll = reports.length;
+        const countAssigned = reports.filter((r) => r.status === 'Assigned').length;
+        const countProgress = reports.filter((r) => r.status === 'In Progress').length;
+        const countSubmitted = reports.filter((r) => r.status === 'Submitted').length;
+
+        const elAll = document.getElementById('count-all');
+        const elAss = document.getElementById('count-assigned');
+        const elPro = document.getElementById('count-progress');
+        const elSub = document.getElementById('count-submitted');
+        if (elAll) elAll.textContent = countAll;
+        if (elAss) elAss.textContent = countAssigned;
+        if (elPro) elPro.textContent = countProgress;
+        if (elSub) elSub.textContent = countSubmitted;
+
+        const filtered = reports.filter((r) => {
+          const matchesStatus = activeFilter === 'All' || r.status === activeFilter;
+          const matchesQuery =
+            !query ||
+            (r.caseNo || '').toLowerCase().includes(query) ||
+            (r.title || '').toLowerCase().includes(query) ||
+            (r.client || '').toLowerCase().includes(query);
+          return matchesStatus && matchesQuery;
+        });
+
+        const listEl = document.getElementById('reports-list');
+        if (!listEl) return;
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="col-span-full bg-white border border-[#D8E2DA] rounded-2xl p-6 text-center space-y-1.5">
+              <p class="text-sm font-semibold text-[#2C3A30]">No matching reports found</p>
+              <p class="text-xs text-[#647568]">Try clearing your search or switching status filters.</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = filtered
+          .map(
+            (rep) => `
+          <article data-open-id="${escapeHtml(rep.id)}"
+            class="bg-white border border-[#D8E2DA] hover:border-[#5E7A65] rounded-2xl p-3.5 shadow-2xs cursor-pointer transition active:scale-[0.99] flex flex-col justify-between gap-2.5">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-mono font-bold text-[#5E7A65] bg-[#EBF0EC] px-2 py-0.5 rounded-md">${escapeHtml(rep.caseNo)}</span>
+                ${getStatusBadge(rep.status)}
+              </div>
+              <h3 class="text-sm font-bold text-[#2C3A30] mt-2 leading-snug">${escapeHtml(rep.title)}</h3>
+              <p class="text-xs text-[#647568] mt-0.5">${escapeHtml(rep.client)}</p>
+            </div>
+            <div class="pt-2 border-t border-[#F0F4F1] flex items-center justify-between text-[11px] text-[#647568]">
+              <span>Assigned: ${escapeHtml(rep.assignedDate || '—')}</span>
+              <span>Due: ${escapeHtml(rep.dueDate || '—')}</span>
+            </div>
+          </article>
+        `
+          )
+          .join('');
+      }
+
+      function renderTrackTab() {
+        const chipsEl = document.getElementById('track-quick-chips');
+        const inputEl = document.getElementById('track-case-input');
+        const resultEl = document.getElementById('track-result-container');
+        if (!chipsEl || !inputEl || !resultEl) return;
+
+        chipsEl.innerHTML = reports
+          .slice(0, 5)
+          .map(
+            (r) => `
+          <button type="button" data-quick-case="${escapeHtml(r.caseNo)}"
+            class="px-2.5 py-1 rounded-lg bg-[#F4F7F4] hover:bg-[#EBF0EC] border border-[#D8E2DA] text-[11px] font-mono font-semibold text-[#2C3A30] transition">
+            ${escapeHtml(r.caseNo)}
+          </button>
+        `
+          )
+          .join('');
+
+        const query = inputEl.value.trim().toUpperCase();
+        if (!query) {
+          resultEl.innerHTML = `
+            <div class="bg-white border border-[#D8E2DA] rounded-2xl p-6 text-center space-y-1.5">
+              <p class="text-sm font-semibold text-[#2C3A30]">Select or Type a Case Number</p>
+              <p class="text-xs text-[#647568]">Tap any quick-select Case No. above to inspect its milestone timeline.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const match = reports.find((r) => (r.caseNo || '').toUpperCase().includes(query));
+        if (!match) {
+          resultEl.innerHTML = `
+            <div class="bg-white border border-[#D8E2DA] rounded-2xl p-6 text-center space-y-1.5">
+              <p class="text-sm font-semibold text-[#2C3A30]">No Case Found for "${escapeHtml(query)}"</p>
+              <p class="text-xs text-[#647568]">Verify the Case No. format (e.g., CASE-2026-1042).</p>
+            </div>
+          `;
+          return;
+        }
+
+        const pct = match.status === 'Submitted' ? 100 : match.status === 'In Progress' ? 60 : 25;
+        const notesHtml = (match.notes || [])
+          .slice()
+          .reverse()
+          .map(
+            (n) => `
+          <div class="bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl p-2.5">
+            <p class="text-[10px] font-mono font-semibold text-[#5E7A65]">${escapeHtml(n.timestamp)}</p>
+            <p class="text-xs text-[#2C3A30] mt-0.5">${escapeHtml(n.text)}</p>
+          </div>
+        `
+          )
+          .join('');
+
+        resultEl.innerHTML = `
+          <div class="bg-white border border-[#D8E2DA] rounded-2xl p-4 shadow-2xs space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-mono font-bold text-[#5E7A65] bg-[#EBF0EC] px-2.5 py-0.5 rounded-md">${escapeHtml(match.caseNo)}</span>
+                <h3 class="text-base font-bold text-[#2C3A30] mt-1.5">${escapeHtml(match.title)}</h3>
+                <p class="text-xs text-[#647568]">${escapeHtml(match.client)}</p>
+              </div>
+              ${getStatusBadge(match.status)}
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs font-semibold">
+                <span class="text-[#647568]">Completion Progress</span>
+                <span class="text-[#5E7A65]">${pct}%</span>
+              </div>
+              <div class="w-full h-2.5 bg-[#EBF0EC] rounded-full overflow-hidden">
+                <div class="h-full bg-[#5E7A65] rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
+              <div class="p-2 rounded-xl border ${match.status === 'Assigned' || match.status === 'In Progress' || match.status === 'Submitted' ? 'bg-[#EBF0EC] border-[#B9CBBF] text-[#2C3A30] font-semibold' : 'bg-[#F4F7F4] border-[#D8E2DA] text-[#647568]'}">
+                1. Assigned
+              </div>
+              <div class="p-2 rounded-xl border ${match.status === 'In Progress' || match.status === 'Submitted' ? 'bg-[#EBF0EC] border-[#B9CBBF] text-[#2C3A30] font-semibold' : 'bg-[#F4F7F4] border-[#D8E2DA] text-[#647568]'}">
+                2. In Progress
+              </div>
+              <div class="p-2 rounded-xl border ${match.status === 'Submitted' ? 'bg-[#5E7A65] border-[#5E7A65] text-white font-semibold' : 'bg-[#F4F7F4] border-[#D8E2DA] text-[#647568]'}">
+                3. Submitted
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-[#2C3A30]">Milestone Logs</span>
+                <button type="button" data-open-id="${escapeHtml(match.id)}" class="text-xs font-semibold text-[#5E7A65] hover:underline">
+                  Update Stage / Add Note →
+                </button>
+              </div>
+              <div class="space-y-2">${notesHtml || '<p class="text-xs text-[#647568]">No notes logged yet.</p>'}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderSummaryTab() {
+        const monthEl = document.getElementById('summary-month');
+        const yearEl = document.getElementById('summary-year');
+        const kpiEl = document.getElementById('summary-kpi-grid');
+        const breakdownEl = document.getElementById('summary-breakdown-card');
+        const listEl = document.getElementById('summary-month-list');
+        if (!monthEl || !yearEl || !kpiEl || !breakdownEl || !listEl) return;
+
+        const ym = `${yearEl.value}-${monthEl.value}`;
+        const periodReports = reports.filter((r) => (r.assignedDate || '').startsWith(ym));
+
+        const total = periodReports.length;
+        const assigned = periodReports.filter((r) => r.status === 'Assigned').length;
+        const inProgress = periodReports.filter((r) => r.status === 'In Progress').length;
+        const submitted = periodReports.filter((r) => r.status === 'Submitted').length;
+        const completionRate = total > 0 ? Math.round((submitted / total) * 100) : 0;
+
+        kpiEl.innerHTML = `
+          <div class="bg-white border border-[#D8E2DA] rounded-2xl p-3.5 shadow-2xs">
+            <p class="text-[11px] font-semibold text-[#647568]">Total Assigned</p>
+            <p class="text-xl font-bold text-[#2C3A30] mt-1">${total}</p>
+          </div>
+          <div class="bg-white border border-[#D8E2DA] rounded-2xl p-3.5 shadow-2xs">
+            <p class="text-[11px] font-semibold text-[#647568]">Submitted</p>
+            <p class="text-xl font-bold text-[#5E7A65] mt-1">${submitted}</p>
+          </div>
+          <div class="bg-white border border-[#D8E2DA] rounded-2xl p-3.5 shadow-2xs">
+            <p class="text-[11px] font-semibold text-[#647568]">In Progress</p>
+            <p class="text-xl font-bold text-amber-700 mt-1">${inProgress}</p>
+          </div>
+          <div class="bg-white border border-[#D8E2DA] rounded-2xl p-3.5 shadow-2xs">
+            <p class="text-[11px] font-semibold text-[#647568]">Completion Rate</p>
+            <p class="text-xl font-bold text-[#2C3A30] mt-1">${completionRate}%</p>
+          </div>
+        `;
+
+        const pctSub = total ? Math.round((submitted / total) * 100) : 0;
+        const pctPro = total ? Math.round((inProgress / total) * 100) : 0;
+        const pctAss = total ? Math.max(0, 100 - pctSub - pctPro) : 0;
+
+        breakdownEl.innerHTML = `
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#647568]">Status Distribution (${ym})</h3>
+            <span class="text-xs font-bold text-[#5E7A65]">${submitted}/${total} Completed</span>
+          </div>
+          <div class="w-full h-3 bg-[#EBF0EC] rounded-full overflow-hidden flex">
+            <div class="bg-[#5E7A65] h-full transition-all" style="width: ${pctSub}%"></div>
+            <div class="bg-amber-400 h-full transition-all" style="width: ${pctPro}%"></div>
+            <div class="bg-slate-300 h-full transition-all" style="width: ${pctAss}%"></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-4 text-[11px] text-[#647568]">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#5E7A65]"></span>Submitted (${submitted})</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>In Progress (${inProgress})</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>Assigned (${assigned})</span>
+          </div>
+        `;
+
+        if (periodReports.length === 0) {
+          listEl.innerHTML = `
+            <div class="bg-white border border-[#D8E2DA] rounded-2xl p-5 text-center text-xs text-[#647568]">
+              No reports recorded for ${ym}.
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = periodReports
+          .map(
+            (r) => `
+          <div data-open-id="${escapeHtml(r.id)}"
+            class="bg-white border border-[#D8E2DA] hover:border-[#5E7A65] rounded-2xl p-3 flex items-center justify-between gap-3 cursor-pointer transition">
+            <div class="min-w-0">
+              <p class="text-[11px] font-mono font-bold text-[#5E7A65]">${escapeHtml(r.caseNo)}</p>
+              <p class="text-xs font-semibold text-[#2C3A30] truncate">${escapeHtml(r.title)}</p>
+            </div>
+            ${getStatusBadge(r.status)}
+          </div>
+        `
+          )
+          .join('');
+      }
+
+      function exportMonthlyExcel() {
+        if (typeof XLSX === 'undefined') {
+          showToast('Excel library is still loading. Please try again.');
+          return;
+        }
+        const monthEl = document.getElementById('summary-month');
+        const yearEl = document.getElementById('summary-year');
+        const ym = `${yearEl ? yearEl.value : '2026'}-${monthEl ? monthEl.value : '12'}`;
+        const periodReports = reports.filter((r) => (r.assignedDate || '').startsWith(ym));
+
+        const total = periodReports.length;
+        const assigned = periodReports.filter((r) => r.status === 'Assigned').length;
+        const inProgress = periodReports.filter((r) => r.status === 'In Progress').length;
+        const submitted = periodReports.filter((r) => r.status === 'Submitted').length;
+
+        const summaryRows = [
+          { Metric: 'Reporting Period', Value: ym },
+          { Metric: 'Workspace Sync Code', Value: workspaceCode },
+          { Metric: 'Total Reports Assigned', Value: total },
+          { Metric: 'Submitted Reports', Value: submitted },
+          { Metric: 'In Progress Reports', Value: inProgress },
+          { Metric: 'Pending (Not Submitted)', Value: total - submitted },
+          { Metric: 'Completion Rate (%)', Value: total > 0 ? Math.round((submitted / total) * 100) : 0 }
+        ];
+
+        const caseRows = periodReports.map((r) => ({
+          'Case No.': r.caseNo,
+          'Report Title': r.title,
+          'Department / Client': r.client,
+          Status: r.status,
+          'Assigned Date': r.assignedDate || '',
+          'Due Date': r.dueDate || '',
+          'Latest Note': r.notes && r.notes.length ? r.notes[r.notes.length - 1].text : ''
+        }));
+
+        const wb = XLSX.utils.book_new();
+        const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+        const wsCases = XLSX.utils.json_to_sheet(
+          caseRows.length ? caseRows : [{ Notice: `No reports found for ${ym}` }]
+        );
+
+        XLSX.utils.book_append_sheet(wb, wsSummary, 'Monthly Summary');
+        XLSX.utils.book_append_sheet(wb, wsCases, 'Case Reports');
+        XLSX.writeFile(wb, `SageTrack_Report_Summary_${ym}.xlsx`);
+        showToast(`Exported SageTrack_Report_Summary_${ym}.xlsx`);
+      }
+
+      function openDetailModal(reportId) {
+        const rep = reports.find((r) => r.id === reportId);
+        if (!rep) return;
+        selectedReportId = rep.id;
+
+        const caseEl = document.getElementById('detail-case-no');
+        const titleEl = document.getElementById('detail-title');
+        const clientEl = document.getElementById('detail-client');
+        const datesEl = document.getElementById('detail-dates');
+        const notesListEl = document.getElementById('detail-notes-list');
+
+        if (caseEl) caseEl.textContent = rep.caseNo;
+        if (titleEl) titleEl.textContent = rep.title;
+        if (clientEl) clientEl.textContent = rep.client;
+        if (datesEl) datesEl.textContent = `Assigned: ${rep.assignedDate || '—'} • Due: ${rep.dueDate || '—'}`;
+
+        document.querySelectorAll('.status-stage-btn').forEach((btn) => {
+          const isMatch = btn.getAttribute('data-set-status') === rep.status;
+          btn.className = isMatch
+            ? 'status-stage-btn py-2 px-2.5 rounded-xl text-xs font-semibold bg-[#5E7A65] text-white border border-[#5E7A65]'
+            : 'status-stage-btn py-2 px-2.5 rounded-xl text-xs font-semibold bg-[#F4F7F4] text-[#647568] border border-[#D8E2DA]';
+        });
+
+        if (notesListEl) {
+          const notes = (rep.notes || []).slice().reverse();
+          notesListEl.innerHTML = notes.length
+            ? notes
+                .map(
+                  (n) => `
+              <div class="bg-[#F4F7F4] border border-[#D8E2DA] rounded-xl p-2.5">
+                <p class="text-[10px] font-mono font-semibold text-[#5E7A65]">${escapeHtml(n.timestamp)}</p>
+                <p class="text-xs text-[#2C3A30] mt-0.5">${escapeHtml(n.text)}</p>
+              </div>
+            `
+                )
+                .join('')
+            : '<p class="text-xs text-[#647568]">No activity logged yet.</p>';
+        }
+
+        const modal = document.getElementById('modal-detail');
+        if (modal) modal.classList.remove('hidden');
+      }
+
       function refreshActiveViews() {
-// ... existing code ... -->
+        renderTopMonthlyBar();
+        renderReportsTab();
+        renderTrackTab();
+        renderSummaryTab();
+        if (typeof lucide !== 'undefined') {
+          lucide.createIcons();
+        }
+      }
+
+      function switchTab(tabName) {
+        activeTab = tabName;
+        const views = {
+          reports: document.getElementById('view-reports'),
+          track: document.getElementById('view-track'),
+          summary: document.getElementById('view-summary')
+        };
+
+        Object.entries(views).forEach(([key, el]) => {
+          if (!el) return;
+          if (key === tabName) el.classList.remove('hidden');
+          else el.classList.add('hidden');
+        });
+
+        const fab = document.getElementById('fab-add-report');
+        if (fab) {
+          if (tabName === 'reports') fab.classList.remove('hidden');
+          else fab.classList.add('hidden');
+        }
+
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          const isCurrent = btn.getAttribute('data-tab') === tabName;
+          btn.className = isCurrent
+            ? 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl bg-[#EBF0EC] text-[#2C3A30] font-semibold transition'
+            : 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[#647568] hover:text-[#2C3A30] transition';
+        });
+
+        refreshActiveViews();
+      }
+
+      function safeOn(id, event, handler) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener(event, handler);
+      }
+
+      function bindEvents() {
+        // Bottom Navigation
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-tab');
+            if (target) switchTab(target);
+          });
+        });
+
+        // Status Filter Pills
+        document.querySelectorAll('.filter-pill').forEach((pill) => {
+          pill.addEventListener('click', () => {
+            activeFilter = pill.getAttribute('data-filter') || 'All';
+            document.querySelectorAll('.filter-pill').forEach((p) => {
+              const active = p.getAttribute('data-filter') === activeFilter;
+              p.className = active
+                ? 'filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#5E7A65] text-white shrink-0'
+                : 'filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-[#D8E2DA] text-[#647568] shrink-0';
+            });
+            renderReportsTab();
+          });
+        });
+
+        // Delegate card clicks to open Report Detail Modal
+        document.body.addEventListener('click', (e) => {
+          const card = e.target.closest('[data-open-id]');
+          if (card) {
+            const id = card.getAttribute('data-open-id');
+            if (id) openDetailModal(id);
+          }
+
+          const quickChip = e.target.closest('[data-quick-case]');
+          if (quickChip) {
+            const caseNo = quickChip.getAttribute('data-quick-case');
+            const input = document.getElementById('track-case-input');
+            if (input && caseNo) {
+              input.value = caseNo;
+              renderTrackTab();
+            }
+          }
+        });
+
+        // Detail Modal: Stage Update Buttons
+        document.querySelectorAll('.status-stage-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            if (!selectedReportId) return;
+            const newStatus = btn.getAttribute('data-set-status');
+            const rep = reports.find((r) => r.id === selectedReportId);
+            if (!rep || !newStatus || rep.status === newStatus) return;
+
+            rep.status = newStatus;
+            rep.notes = rep.notes || [];
+            rep.notes.push({
+              timestamp: nowTimestamp(),
+              text: `Status updated to "${newStatus}".`
+            });
+
+            saveLocalReports();
+            refreshActiveViews();
+            openDetailModal(rep.id);
+            await pushReportToCloud(rep);
+            showToast(`Marked as ${newStatus}`);
+          });
+        });
+
+        // Detail Modal: Add Milestone Note
+        safeOn('btn-add-note', 'click', async () => {
+          if (!selectedReportId) return;
+          const input = document.getElementById('detail-new-note');
+          const text = input ? input.value.trim() : '';
+          if (!text) return;
+
+          const rep = reports.find((r) => r.id === selectedReportId);
+          if (!rep) return;
+
+          rep.notes = rep.notes || [];
+          rep.notes.push({ timestamp: nowTimestamp(), text });
+          if (input) input.value = '';
+
+          saveLocalReports();
+          refreshActiveViews();
+          openDetailModal(rep.id);
+          await pushReportToCloud(rep);
+          showToast('Milestone note added');
+        });
+
+        // Detail Modal: Delete Report
+        safeOn('btn-detail-delete', 'click', async () => {
+          if (!selectedReportId) return;
+          const targetId = selectedReportId;
+          reports = reports.filter((r) => r.id !== targetId);
+          saveLocalReports();
+          const modal = document.getElementById('modal-detail');
+          if (modal) modal.classList.add('hidden');
+          refreshActiveViews();
+          await deleteReportFromCloud(targetId);
+          showToast('Report deleted');
+        });
+
+        // Detail Modal: Open in Tracker
+        safeOn('btn-detail-track', 'click', () => {
+          const rep = reports.find((r) => r.id === selectedReportId);
+          const modal = document.getElementById('modal-detail');
+          if (modal) modal.classList.add('hidden');
+          if (rep) {
+            const input = document.getElementById('track-case-input');
+            if (input) input.value = rep.caseNo;
+            switchTab('track');
+          }
+        });
+
+        safeOn('btn-close-detail', 'click', () => {
+          const modal = document.getElementById('modal-detail');
+          if (modal) modal.classList.add('hidden');
+        });
+
+        // Open Add Report Modal
+        safeOn('fab-add-report', 'click', () => {
+          const nextNum = 1046 + reports.length;
+          const caseInput = document.getElementById('input-case-no');
+          const dateInput = document.getElementById('input-assigned-date');
+          if (caseInput) caseInput.value = `CASE-2026-${nextNum}`;
+          if (dateInput) dateInput.value = '2026-12-09';
+          const modal = document.getElementById('modal-add');
+          if (modal) modal.classList.remove('hidden');
+        });
+
+        safeOn('btn-close-add', 'click', () => {
+          const modal = document.getElementById('modal-add');
+          if (modal) modal.classList.add('hidden');
+        });
+
+        // Submit New Report
+        safeOn('form-add-report', 'submit', async (e) => {
+          e.preventDefault();
+          const caseNo = (document.getElementById('input-case-no')?.value || '').trim().toUpperCase();
+          const status = document.getElementById('input-status')?.value || 'Assigned';
+          const title = (document.getElementById('input-title')?.value || '').trim();
+          const client = (document.getElementById('input-client')?.value || '').trim();
+          const assignedDate = document.getElementById('input-assigned-date')?.value || '2026-12-09';
+          const dueDate = document.getElementById('input-due-date')?.value || '';
+          const noteText = (document.getElementById('input-note')?.value || '').trim();
+
+          if (!caseNo || !title || !client) return;
+
+          const newReport = {
+            id: `rep-${Date.now()}`,
+            caseNo,
+            title,
+            client,
+            status,
+            assignedDate,
+            dueDate,
+            notes: [
+              {
+                timestamp: nowTimestamp(),
+                text: noteText || `Report created with status "${status}".`
+              }
+            ]
+          };
+
+          reports.unshift(newReport);
+          saveLocalReports();
+          refreshActiveViews();
+
+          const form = document.getElementById('form-add-report');
+          if (form) form.reset();
+          const modal = document.getElementById('modal-add');
+          if (modal) modal.classList.add('hidden');
+
+          await pushReportToCloud(newReport);
+          showToast(`Saved ${caseNo}`);
+        });
+
+        // Cloud Sync Modal Controls
+        safeOn('btn-open-sync', 'click', () => {
+          const codeEl = document.getElementById('current-workspace-code');
+          if (codeEl) codeEl.textContent = workspaceCode;
+          const modal = document.getElementById('modal-sync');
+          if (modal) modal.classList.remove('hidden');
+        });
+
+        safeOn('btn-close-sync', 'click', () => {
+          const modal = document.getElementById('modal-sync');
+          if (modal) modal.classList.add('hidden');
+        });
+
+        safeOn('btn-copy-sync-code', 'click', () => {
+          const temp = document.createElement('textarea');
+          temp.value = workspaceCode;
+          document.body.appendChild(temp);
+          temp.select();
+          try {
+            document.execCommand('copy');
+            showToast(`Copied ${workspaceCode}`);
+          } catch (err) {
+            showToast(`Code: ${workspaceCode}`);
+          }
+          document.body.removeChild(temp);
+        });
+
         // Join / Switch Workspace Sync Code
         safeOn('btn-join-workspace', 'click', () => {
           const joinInput = document.getElementById('input-join-workspace');
@@ -636,4 +1496,93 @@
         });
 
         // Reports Search Bar
-// ... existing code ... -->
+        safeOn('reports-search', 'input', () => renderReportsTab());
+
+        // Track Case Input & Clear
+        safeOn('track-case-input', 'input', () => renderTrackTab());
+        safeOn('btn-clear-track', 'click', () => {
+          const input = document.getElementById('track-case-input');
+          if (input) input.value = '';
+          renderTrackTab();
+        });
+
+        // Monthly Summary Selectors & Excel Export
+        safeOn('summary-month', 'change', () => renderSummaryTab());
+        safeOn('summary-year', 'change', () => renderSummaryTab());
+        safeOn('btn-export-excel', 'click', () => exportMonthlyExcel());
+
+        // Backup & Data Modal
+        safeOn('btn-open-backup', 'click', () => {
+          const modal = document.getElementById('modal-backup');
+          if (modal) modal.classList.remove('hidden');
+        });
+
+        safeOn('btn-close-backup', 'click', () => {
+          const modal = document.getElementById('modal-backup');
+          if (modal) modal.classList.add('hidden');
+        });
+
+        safeOn('btn-export-json', 'click', () => {
+          const blob = new Blob([JSON.stringify(reports, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `sagetrack_backup_${workspaceCode}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('JSON backup downloaded');
+        });
+
+        safeOn('input-import-json', 'change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = async (evt) => {
+            try {
+              const imported = JSON.parse(evt.target.result);
+              if (Array.isArray(imported)) {
+                reports = imported;
+                saveLocalReports();
+                refreshActiveViews();
+                for (const rep of reports) {
+                  await pushReportToCloud(rep);
+                }
+                const modal = document.getElementById('modal-backup');
+                if (modal) modal.classList.add('hidden');
+                showToast(`Imported ${reports.length} reports`);
+              }
+            } catch (err) {
+              showToast('Invalid JSON backup file');
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        safeOn('btn-reset-demo', 'click', async () => {
+          reports = getDefaultReports();
+          saveLocalReports();
+          refreshActiveViews();
+          for (const rep of reports) {
+            await pushReportToCloud(rep);
+          }
+          const modal = document.getElementById('modal-backup');
+          if (modal) modal.classList.add('hidden');
+          showToast('Sample data restored');
+        });
+      }
+
+      async function startApp() {
+        bindEvents();
+        refreshActiveViews();
+        await initCloudSync();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', startApp);
+      } else {
+        await startApp();
+      }
+    })();
+  </script>
+</body>
+</html>
