@@ -40,7 +40,6 @@
       font-family: 'Playfair Display', Georgia, serif;
     }
 
-    /* Subtle luxury scrollbars */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -84,23 +83,37 @@
       // =========================================================
       // CONSTANTS & CONFIGURATION
       // =========================================================
-      const STORAGE_KEY = 'report_hub_ds_joey_v1';
-      const SESSION_KEY = 'report_hub_session_v1';
+      const STORAGE_KEY = 'report_hub_ds_joey_v3';
+      const NOTIF_STORAGE_KEY = 'report_hub_notifications_v3';
+      const SESSION_KEY = 'report_hub_session_v3';
 
       const ACCOUNTS = {
-        adminA: {
-          id: 'adminA',
+        Joey: {
+          id: 'Joey',
           password: 'password123',
-          role: 'ADMIN',
-          teamLabel: 'Admin Team (User A)',
-          badgeLabel: 'User A · Admin'
+          name: 'Joey',
+          canEditCases: true,
+          canSummary: true,
+          canUpdates: true,
+          canFinance: true
         },
-        reportR: {
-          id: 'reportR',
+        Kevin: {
+          id: 'Kevin',
           password: 'password123',
-          role: 'REPORT',
-          teamLabel: 'Report Team (User R)',
-          badgeLabel: 'User R · Report'
+          name: 'Kevin',
+          canEditCases: false,
+          canSummary: false,
+          canUpdates: false,
+          canFinance: true
+        },
+        Admin: {
+          id: 'Admin',
+          password: 'password123',
+          name: 'Admin',
+          canEditCases: false,
+          canSummary: true,
+          canUpdates: false,
+          canFinance: false
         }
       };
 
@@ -108,46 +121,45 @@
       const REPORT_TYPES = ['PT', 'MT', 'FMT', 'RPT', 'SPT'];
       const STATUS_LIST = ['Assigned', 'Progress', 'Pending', 'Submitted', 'Reviewing', 'Finished'];
 
+      const FEE_RATES = {
+        PT: 100,
+        MT: 150,
+        OTHER: 300
+      };
+
       const STATUS_STYLES = {
         Assigned: {
           badge: 'bg-slate-100 text-slate-700 border-slate-300',
-          dot: 'bg-slate-500',
           nodeActive: 'bg-slate-700 text-white border-slate-700 ring-4 ring-slate-200',
           nodeDone: 'bg-slate-600 text-white border-slate-600'
         },
         Progress: {
           badge: 'bg-amber-50 text-amber-800 border-amber-300',
-          dot: 'bg-amber-500',
           nodeActive: 'bg-amber-600 text-white border-amber-600 ring-4 ring-amber-100',
           nodeDone: 'bg-amber-500 text-white border-amber-500'
         },
         Pending: {
           badge: 'bg-orange-50 text-orange-800 border-orange-300',
-          dot: 'bg-orange-500',
           nodeActive: 'bg-orange-600 text-white border-orange-600 ring-4 ring-orange-100',
           nodeDone: 'bg-orange-500 text-white border-orange-500'
         },
         Submitted: {
           badge: 'bg-sky-50 text-sky-800 border-sky-300',
-          dot: 'bg-sky-600',
           nodeActive: 'bg-sky-600 text-white border-sky-600 ring-4 ring-sky-100',
           nodeDone: 'bg-sky-600 text-white border-sky-600'
         },
         Reviewing: {
           badge: 'bg-indigo-50 text-indigo-800 border-indigo-300',
-          dot: 'bg-indigo-600',
           nodeActive: 'bg-indigo-600 text-white border-indigo-600 ring-4 ring-indigo-100',
           nodeDone: 'bg-indigo-600 text-white border-indigo-600'
         },
         Finished: {
           badge: 'bg-emerald-50 text-emerald-800 border-emerald-300',
-          dot: 'bg-emerald-600',
           nodeActive: 'bg-emerald-600 text-white border-emerald-600 ring-4 ring-emerald-100',
           nodeDone: 'bg-emerald-600 text-white border-emerald-600'
         }
       };
 
-      // Helper for relative date strings around Dec 11, 2026
       function offsetDate(days) {
         const d = new Date();
         d.setHours(0, 0, 0, 0);
@@ -168,21 +180,18 @@
           internalDeadline: offsetDate(2),
           externalDeadline: offsetDate(6),
           status: 'Progress',
-          reviewingNeeded: true,
           assignedMonth: '2026-12',
           updatedAt: '2026-12-10 17:40',
           remarks: [
             {
               id: 'r-1',
-              author: 'Admin Team (User A)',
-              role: 'ADMIN',
-              text: 'Priority aerial inspection for Sector A tower block. Please prioritize PT & MT sections.',
+              author: 'Joey',
+              text: 'Priority aerial inspection for Sector A tower block. Prioritize PT & MT sections.',
               timestamp: '2026-12-08 09:30'
             },
             {
               id: 'r-2',
-              author: 'Report Team (User R)',
-              role: 'REPORT',
+              author: 'Joey',
               text: 'Flight logs processed; compiling thermal anomaly annotations.',
               timestamp: '2026-12-10 17:40'
             }
@@ -197,21 +206,18 @@
           internalDeadline: offsetDate(-1),
           externalDeadline: offsetDate(3),
           status: 'Pending',
-          reviewingNeeded: true,
           assignedMonth: '2026-12',
           updatedAt: '2026-12-10 14:15',
           remarks: [
             {
               id: 'r-3',
-              author: 'Admin Team (User A)',
-              role: 'ADMIN',
+              author: 'Joey',
               text: 'Urgent structural facade follow-up requested by client.',
               timestamp: '2026-12-06 11:00'
             },
             {
               id: 'r-4',
-              author: 'Report Team (User R)',
-              role: 'REPORT',
+              author: 'Joey',
               text: 'Awaiting calibrated elevation reference sheet from site engineer.',
               timestamp: '2026-12-10 14:15'
             }
@@ -226,14 +232,12 @@
           internalDeadline: offsetDate(5),
           externalDeadline: '',
           status: 'Assigned',
-          reviewingNeeded: true,
           assignedMonth: '2026-12',
           updatedAt: '2026-12-10 10:05',
           remarks: [
             {
               id: 'r-5',
-              author: 'Admin Team (User A)',
-              role: 'ADMIN',
+              author: 'Joey',
               text: 'Standard SPT baseline survey assigned for District C.',
               timestamp: '2026-12-10 10:05'
             }
@@ -248,15 +252,13 @@
           internalDeadline: offsetDate(1),
           externalDeadline: offsetDate(4),
           status: 'Reviewing',
-          reviewingNeeded: true,
           assignedMonth: '2026-12',
           updatedAt: '2026-12-09 18:20',
           remarks: [
             {
               id: 'r-6',
-              author: 'Report Team (User R)',
-              role: 'REPORT',
-              text: 'Full draft submitted and currently under senior quality review.',
+              author: 'Joey',
+              text: 'Mistakes Found — Revision Note: Elevation grid annotations on page 4 need alignment check.',
               timestamp: '2026-12-09 18:20'
             }
           ]
@@ -270,15 +272,13 @@
           internalDeadline: offsetDate(0),
           externalDeadline: offsetDate(2),
           status: 'Submitted',
-          reviewingNeeded: true,
           assignedMonth: '2026-11',
           updatedAt: '2026-11-28 16:45',
           remarks: [
             {
               id: 'r-7',
-              author: 'Report Team (User R)',
-              role: 'REPORT',
-              text: 'Report package uploaded to shared folder. Ready for reviewing check.',
+              author: 'Joey',
+              text: 'Report package uploaded to shared folder. Ready for post-submission check.',
               timestamp: '2026-11-28 16:45'
             }
           ]
@@ -292,15 +292,13 @@
           internalDeadline: '2026-11-20',
           externalDeadline: '2026-11-25',
           status: 'Finished',
-          reviewingNeeded: false,
           assignedMonth: '2026-11',
           updatedAt: '2026-11-19 15:10',
           remarks: [
             {
               id: 'r-8',
-              author: 'Admin Team (User A)',
-              role: 'ADMIN',
-              text: 'No separate reviewing needed; signed off and archived.',
+              author: 'Joey',
+              text: 'All OK — Signed off and marked as Finished.',
               timestamp: '2026-11-19 15:10'
             }
           ]
@@ -314,18 +312,37 @@
           internalDeadline: '2026-10-22',
           externalDeadline: '2026-10-28',
           status: 'Finished',
-          reviewingNeeded: true,
           assignedMonth: '2026-10',
           updatedAt: '2026-10-21 12:30',
           remarks: [
             {
               id: 'r-9',
-              author: 'Report Team (User R)',
-              role: 'REPORT',
+              author: 'Joey',
               text: 'October milestone completed and delivered.',
               timestamp: '2026-10-21 12:30'
             }
           ]
+        }
+      ];
+
+      const DEFAULT_NOTIFICATIONS = [
+        {
+          id: 'notif-1',
+          caseId: 'case-105',
+          caseNo: 'DS-2026-079',
+          title: 'Report Submitted — Ready to Read & Check',
+          detail: 'Case DS-2026-079 (District B · MT, RPT) has been marked as Submitted. Please read and confirm All OK or Mistakes Found.',
+          timestamp: '2026-11-28 16:45',
+          read: false
+        },
+        {
+          id: 'notif-2',
+          caseId: 'case-104',
+          caseNo: 'DS-2026-081',
+          title: 'Mistakes Found — Sent to Reviewing',
+          detail: 'Mistake Note: Elevation grid annotations on page 4 need alignment check.',
+          timestamp: '2026-12-09 18:20',
+          read: false
         }
       ];
 
@@ -335,20 +352,27 @@
       const state = {
         user: null,
         previewMode: 'desktop', // 'desktop' | 'mobile' | 'auto'
-        activeTab: 'overview', // 'overview' | 'assign' | 'summary'
+        activeTab: 'overview', // 'overview' | 'assign' | 'summary' | 'updates' | 'finance'
         cases: [],
+        notifications: [],
         selectedCaseId: null,
-        showDetailsPanel: true, // Toggleable via "View Case Details" button
+        showDetailsPanel: true,
         editingCaseId: null,
 
         // Filters
         searchQuery: '',
         districtFilter: 'ALL',
         statusFilter: 'ALL',
-        kpiFilter: null, // 'URGENT' | 'Progress' | 'Pending' | 'Reviewing' | null
+        kpiFilter: null,
 
-        // Summary Tab State
+        // Summary & Finance Month Selectors
         summaryMonth: 'ALL',
+        financeMonth: 'ALL',
+
+        // Post-submission Mistake Composer State
+        mistakeComposerOpen: false,
+        mistakeNoteInput: '',
+        mistakeNoteError: '',
 
         // Login form state
         loginId: '',
@@ -386,7 +410,6 @@
           ...c,
           status,
           assignedMonth,
-          reviewingNeeded: typeof c.reviewingNeeded === 'boolean' ? c.reviewingNeeded : true,
           types: Array.isArray(c.types) && c.types.length ? c.types : ['PT'],
           remarks: Array.isArray(c.remarks) ? c.remarks : []
         };
@@ -403,6 +426,15 @@
             saveCases();
           }
 
+          const rawNotifs = localStorage.getItem(NOTIF_STORAGE_KEY);
+          if (rawNotifs) {
+            const parsedNotifs = JSON.parse(rawNotifs);
+            state.notifications = Array.isArray(parsedNotifs) ? parsedNotifs : [...DEFAULT_NOTIFICATIONS];
+          } else {
+            state.notifications = [...DEFAULT_NOTIFICATIONS];
+            saveNotifications();
+          }
+
           const rawSession = sessionStorage.getItem(SESSION_KEY);
           if (rawSession) {
             const parsedUser = JSON.parse(rawSession);
@@ -412,6 +444,7 @@
           }
         } catch (e) {
           state.cases = DEFAULT_CASES.map(normalizeCase);
+          state.notifications = [...DEFAULT_NOTIFICATIONS];
         }
 
         const sorted = getSortedCases(state.cases);
@@ -424,9 +457,13 @@
       function saveCases() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state.cases));
-        } catch (e) {
-          // Ignore storage quota errors
-        }
+        } catch (e) {}
+      }
+
+      function saveNotifications() {
+        try {
+          localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(state.notifications));
+        } catch (e) {}
       }
 
       function saveSession() {
@@ -437,6 +474,19 @@
             sessionStorage.removeItem(SESSION_KEY);
           }
         } catch (e) {}
+      }
+
+      function pushNotification(caseItem, title, detail) {
+        state.notifications.unshift({
+          id: 'notif-' + Date.now(),
+          caseId: caseItem.id,
+          caseNo: caseItem.caseNo,
+          title,
+          detail,
+          timestamp: nowTimestamp(),
+          read: false
+        });
+        saveNotifications();
       }
 
       function showToast(msg) {
@@ -451,7 +501,7 @@
       }
 
       // =========================================================
-      // HELPERS: SORTING, DEADLINES, FORMATTING
+      // HELPERS: SORTING, DEADLINES, FINANCE, FORMATTING
       // =========================================================
       function isMobileLayout() {
         if (state.previewMode === 'mobile') return true;
@@ -461,11 +511,9 @@
 
       function getSortedCases(list) {
         return [...list].sort((a, b) => {
-          // 1. Urgent cases always sort higher
           if (a.urgent !== b.urgent) {
             return a.urgent ? -1 : 1;
           }
-          // 2. Earliest internal deadline next
           if (a.internalDeadline && b.internalDeadline && a.internalDeadline !== b.internalDeadline) {
             return a.internalDeadline.localeCompare(b.internalDeadline);
           }
@@ -540,6 +588,19 @@
         };
       }
 
+      function calculateCaseFee(caseItem) {
+        let total = 0;
+        const breakdown = [];
+        (caseItem.types || []).forEach((t) => {
+          let fee = FEE_RATES.OTHER;
+          if (t === 'PT') fee = FEE_RATES.PT;
+          else if (t === 'MT') fee = FEE_RATES.MT;
+          total += fee;
+          breakdown.push({ type: t, fee });
+        });
+        return { total, breakdown };
+      }
+
       function nowTimestamp() {
         const d = new Date();
         const yyyy = d.getFullYear();
@@ -571,21 +632,40 @@
           .replace(/'/g, '&#39;');
       }
 
+      function formatMonthLabel(ym) {
+        const [y, m] = ym.split('-');
+        const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const idx = parseInt(m, 10) - 1;
+        return `${names[idx] || m} ${y}`;
+      }
+
+      function getAllMonths() {
+        const monthSet = new Set(['2026-10', '2026-11', '2026-12']);
+        state.cases.forEach((c) => {
+          if (c.assignedMonth) monthSet.add(c.assignedMonth);
+          if (c.internalDeadline) monthSet.add(c.internalDeadline.slice(0, 7));
+        });
+        return Array.from(monthSet).sort();
+      }
+
       // =========================================================
       // AUTHENTICATION HANDLERS
       // =========================================================
       function handleLoginSubmit(e) {
         if (e) e.preventDefault();
-        const id = state.loginId.trim();
-        const pw = state.loginPassword;
-        const account = ACCOUNTS[id];
+        const rawInput = state.loginId.trim();
+        const matchedKey = Object.keys(ACCOUNTS).find(
+          (k) => k.toLowerCase() === rawInput.toLowerCase()
+        );
+        const account = matchedKey ? ACCOUNTS[matchedKey] : null;
 
-        if (account && account.password === pw) {
+        if (account && account.password === state.loginPassword) {
           state.user = account;
           state.loginError = '';
           state.loginShake = false;
           state.activeTab = 'overview';
           state.showDetailsPanel = true;
+          state.mistakeComposerOpen = false;
           saveSession();
           render();
         } else {
@@ -613,102 +693,130 @@
         state.loginPassword = '';
         state.loginError = '';
         state.editingCaseId = null;
+        state.mistakeComposerOpen = false;
         saveSession();
         render();
       }
 
       // =========================================================
-      // CASE MUTATIONS (ADMIN & REPORT TEAM)
+      // CASE MUTATIONS & POST-SUBMISSION QUALITY GATE
       // =========================================================
-      function canSetStatus(caseItem, targetStatus) {
-        if (!state.user) return false;
-        // User R cannot revert back to "Assigned" once a case is assigned/progressed
-        if (state.user.role === 'REPORT' && targetStatus === 'Assigned') {
-          return false;
-        }
-        // If reviewing is unticked, skip Reviewing stage
-        if (targetStatus === 'Reviewing' && !caseItem.reviewingNeeded) {
-          return false;
-        }
-        return true;
-      }
-
       function updateCaseStatus(caseId, newStatus) {
-        const idx = state.cases.findIndex((c) => c.id === caseId);
-        if (idx === -1) return;
-        const item = state.cases[idx];
+        if (!state.user || !state.user.canEditCases) return;
+        const item = state.cases.find((c) => c.id === caseId);
+        if (!item || item.status === newStatus) return;
 
-        if (!canSetStatus(item, newStatus)) {
-          if (state.user && state.user.role === 'REPORT' && newStatus === 'Assigned') {
-            showToast('Report Team cannot revert a case back to Assigned.');
-          }
+        // If moving from Submitted to Reviewing, require mistake remark via inline composer
+        if (item.status === 'Submitted' && newStatus === 'Reviewing') {
+          state.mistakeComposerOpen = true;
+          state.mistakeNoteInput = '';
+          state.mistakeNoteError = '';
+          render();
           return;
         }
-
-        if (item.status === newStatus) return;
 
         const prevStatus = item.status;
         item.status = newStatus;
         item.updatedAt = nowTimestamp();
+        state.mistakeComposerOpen = false;
+        state.mistakeNoteError = '';
+
         item.remarks.push({
           id: 'rem-' + Date.now(),
-          author: state.user.teamLabel,
-          role: state.user.role,
+          author: state.user.name,
           text: `Status updated from "${prevStatus}" to "${newStatus}".`,
           timestamp: nowTimestamp()
         });
+
+        // Trigger notifications based on workflow transitions
+        if (newStatus === 'Submitted') {
+          pushNotification(
+            item,
+            `Report Submitted — ${item.caseNo}`,
+            `${item.caseNo} (District ${item.district} · ${item.types.join(', ')}) was updated to Submitted. Please read and check.`
+          );
+        } else if (prevStatus === 'Reviewing' && newStatus === 'Finished') {
+          pushNotification(
+            item,
+            `Revisions Completed — ${item.caseNo}`,
+            `${item.caseNo} was updated from Reviewing to Finished.`
+          );
+        }
 
         saveCases();
         showToast(`${item.caseNo} updated to ${newStatus}`);
         render();
       }
 
-      function toggleReviewingNeeded(caseId, isNeeded) {
-        const idx = state.cases.findIndex((c) => c.id === caseId);
-        if (idx === -1) return;
-        const item = state.cases[idx];
-        item.reviewingNeeded = Boolean(isNeeded);
-        item.updatedAt = nowTimestamp();
+      function confirmSendToReviewingWithMistake(caseId) {
+        if (!state.user || !state.user.canEditCases) return;
+        const item = state.cases.find((c) => c.id === caseId);
+        if (!item) return;
 
-        if (!item.reviewingNeeded && (item.status === 'Submitted' || item.status === 'Reviewing')) {
-          item.status = 'Finished';
-          item.remarks.push({
-            id: 'rem-' + Date.now(),
-            author: state.user.teamLabel,
-            role: state.user.role,
-            text: 'Reviewing marked as not needed — case skipped directly to "Finished".',
-            timestamp: nowTimestamp()
-          });
-          showToast(`${item.caseNo} skipped Reviewing → Finished`);
-        } else {
-          item.remarks.push({
-            id: 'rem-' + Date.now(),
-            author: state.user.teamLabel,
-            role: state.user.role,
-            text: item.reviewingNeeded
-              ? 'Reviewing stage enabled for this case.'
-              : 'Reviewing stage marked as not needed.',
-            timestamp: nowTimestamp()
-          });
-          showToast(item.reviewingNeeded ? 'Reviewing stage enabled' : 'Reviewing skipped');
+        const note = state.mistakeNoteInput.trim();
+        if (!note) {
+          state.mistakeNoteError = 'Please enter a remark describing the mistakes before sending to Reviewing.';
+          render();
+          return;
         }
 
+        item.status = 'Reviewing';
+        item.updatedAt = nowTimestamp();
+        item.remarks.push({
+          id: 'rem-' + Date.now(),
+          author: state.user.name,
+          text: `Mistakes Found — Sent to Reviewing: ${note}`,
+          timestamp: nowTimestamp()
+        });
+
+        pushNotification(
+          item,
+          `Mistakes Found — ${item.caseNo} Sent to Reviewing`,
+          `Mistake Note: ${note}`
+        );
+
+        state.mistakeComposerOpen = false;
+        state.mistakeNoteInput = '';
+        state.mistakeNoteError = '';
         saveCases();
+        showToast(`${item.caseNo} sent to Reviewing`);
+        render();
+      }
+
+      function markSubmittedAsAllOkFinished(caseId) {
+        if (!state.user || !state.user.canEditCases) return;
+        const item = state.cases.find((c) => c.id === caseId);
+        if (!item) return;
+
+        item.status = 'Finished';
+        item.updatedAt = nowTimestamp();
+        item.remarks.push({
+          id: 'rem-' + Date.now(),
+          author: state.user.name,
+          text: 'All OK — Report checked with no mistakes and marked as Finished.',
+          timestamp: nowTimestamp()
+        });
+
+        state.mistakeComposerOpen = false;
+        state.mistakeNoteInput = '';
+        state.mistakeNoteError = '';
+        saveCases();
+        showToast(`${item.caseNo} marked as Finished`);
         render();
       }
 
       function addRemarkToSelectedCase(e) {
         if (e) e.preventDefault();
+        if (!state.user || !state.user.canEditCases) return;
         const text = state.newRemarkText.trim();
-        if (!text || !state.selectedCaseId || !state.user) return;
+        if (!text || !state.selectedCaseId) return;
 
         const item = state.cases.find((c) => c.id === state.selectedCaseId);
         if (!item) return;
 
         item.remarks.push({
           id: 'rem-' + Date.now(),
-          author: state.user.teamLabel,
-          role: state.user.role,
+          author: state.user.name,
           text,
           timestamp: nowTimestamp()
         });
@@ -720,6 +828,7 @@
       }
 
       function startNewAssign() {
+        if (!state.user || !state.user.canEditCases) return;
         state.editingCaseId = null;
         state.form = {
           caseNo: suggestNextCaseNo(),
@@ -736,7 +845,7 @@
       }
 
       function startEditCase(caseId) {
-        if (!state.user || state.user.role !== 'ADMIN') return;
+        if (!state.user || !state.user.canEditCases) return;
         const item = state.cases.find((c) => c.id === caseId);
         if (!item) return;
 
@@ -756,7 +865,7 @@
       }
 
       function deleteCase(caseId) {
-        if (!state.user || state.user.role !== 'ADMIN') return;
+        if (!state.user || !state.user.canEditCases) return;
         const item = state.cases.find((c) => c.id === caseId);
         if (!item) return;
 
@@ -786,7 +895,7 @@
 
       function handleAssignSubmit(e) {
         if (e) e.preventDefault();
-        if (!state.user || state.user.role !== 'ADMIN') return;
+        if (!state.user || !state.user.canEditCases) return;
 
         const caseNo = state.form.caseNo.trim();
         if (!caseNo) {
@@ -823,8 +932,7 @@
             if (state.form.remark.trim()) {
               item.remarks.push({
                 id: 'rem-' + Date.now(),
-                author: state.user.teamLabel,
-                role: 'ADMIN',
+                author: state.user.name,
                 text: state.form.remark.trim(),
                 timestamp: nowTimestamp()
               });
@@ -841,15 +949,13 @@
             urgent: Boolean(state.form.urgent),
             internalDeadline: state.form.internalDeadline,
             externalDeadline: state.form.externalDeadline || '',
-            status: 'Assigned', // Defaulted to Assigned
-            reviewingNeeded: true,
+            status: 'Assigned',
             assignedMonth: new Date().toISOString().slice(0, 7),
             updatedAt: nowTimestamp(),
             remarks: [
               {
                 id: 'rem-' + Date.now(),
-                author: state.user.teamLabel,
-                role: 'ADMIN',
+                author: state.user.name,
                 text: state.form.remark.trim()
                   ? state.form.remark.trim()
                   : `Case assigned to District ${state.form.district} (${state.form.types.join(', ')}).`,
@@ -884,7 +990,7 @@
               <span class="inline-block w-2 h-2 rounded-full bg-[#C5A059]"></span>
               <span class="font-medium tracking-wide text-slate-700">Report Hub Workspace</span>
             </div>
-            <div class="flex items-center gap-1 bg-white/90 border border-[#E5DEC9] rounded-full p-0.5 shadow-xs">
+            <div class="flex items-center gap-1 bg-white/90 border border-[#E5DEC9] rounded-full p-0.5 shadow-2xs">
               ${modes
                 .map(
                   (m) => `
@@ -892,7 +998,7 @@
                     type="button"
                     data-action="set-preview"
                     data-mode="${m.id}"
-                    class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition ${
+                    class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition cursor-pointer ${
                       state.previewMode === m.id
                         ? 'bg-[#F9F3E6] text-[#9A7732] border border-[#C5A059]'
                         : 'text-slate-600 hover:text-slate-900'
@@ -908,7 +1014,7 @@
 
       function renderBrandEmblem(sizeClass = 'w-14 h-14') {
         return `
-          <div class="${sizeClass} rounded-2xl bg-[#F9F3E6] border border-[#C5A059]/60 flex items-center justify-center shadow-sm">
+          <div class="${sizeClass} rounded-2xl bg-[#F9F3E6] border border-[#C5A059]/60 flex items-center justify-center shadow-xs">
             <svg class="w-7 h-7 text-[#9A7732]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 2L2 7l10 5 10-5-10-5z"/>
               <path d="M2 17l10 5 10-5"/>
@@ -928,7 +1034,7 @@
       }
 
       // =========================================================
-      // LOGIN SCREEN (NO BLACK HIGHLIGHTING, CLEAN LEFT & SPACIOUS SIGN IN)
+      // LOGIN SCREEN (CLEAN ACCOUNT NAMES ONLY: Joey, Kevin, Admin)
       // =========================================================
       function renderLoginScreen(mobile) {
         const editionLabel = mobile ? 'MOBILE EDITION' : 'DESKTOP EDITION';
@@ -961,7 +1067,7 @@
                   </p>
                 </div>
 
-                <!-- Right Sign-In Section: Generous spacing around Sign In & no subtitle -->
+                <!-- Right Sign-In Section -->
                 <div class="${
                   mobile ? 'px-7 pt-9 pb-9' : 'col-span-7 px-12 md:px-16 pt-14 pb-12'
                 } bg-white flex flex-col justify-center ${state.loginShake ? 'animate-shake' : ''}">
@@ -981,13 +1087,13 @@
                   <form id="login-form" class="space-y-5">
                     <div>
                       <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">
-                        Admin / Team ID
+                        Account ID
                       </label>
                       <input
                         type="text"
                         id="login-id-input"
                         value="${escapeHtml(state.loginId)}"
-                        placeholder="Enter ID (e.g. adminA or reportR)"
+                        placeholder="Enter ID (Joey, Kevin, or Admin)"
                         autocomplete="username"
                         class="w-full px-4 py-3 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:border-[#C5A059] focus:bg-white transition"
                       />
@@ -1018,43 +1124,36 @@
 
                     <button
                       type="submit"
-                      class="w-full mt-2 py-3.5 px-5 rounded-xl bg-[#C5A059] hover:bg-[#B38E47] text-white font-semibold text-sm tracking-wide shadow-sm transition cursor-pointer"
+                      class="w-full mt-2 py-3.5 px-5 rounded-xl bg-[#C5A059] hover:bg-[#B38E47] text-white font-semibold text-sm tracking-wide shadow-xs transition cursor-pointer"
                     >
-                      Access Report Hub
+                      Sign In
                     </button>
                   </form>
 
-                  <!-- Quick Access Credential Cards (High-Contrast, No Black Fills) -->
+                  <!-- Quick Credential Fill: Account Names Only (Joey, Kevin, Admin) -->
                   <div class="mt-8 pt-6 border-t border-[#EFE9DC]">
                     <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-3">
-                      Quick Credential Fill
+                      Accounts
                     </p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <button
-                        type="button"
-                        data-action="quick-login"
-                        data-account="adminA"
-                        class="text-left p-3 rounded-xl bg-[#F9F5EC] hover:bg-[#F3EBD9] border border-[#E5DEC9] transition cursor-pointer"
-                      >
-                        <div class="flex items-center justify-between">
-                          <span class="text-xs font-bold text-[#8B6B2E]">User A · Admin Team</span>
-                          <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-white text-slate-600 border border-[#E5DEC9]">Assign & Edit</span>
-                        </div>
-                        <p class="text-[11px] text-slate-600 mt-1">ID: <span class="font-semibold text-slate-800">adminA</span> · PW: <span class="font-semibold text-slate-800">password123</span></p>
-                      </button>
-
-                      <button
-                        type="button"
-                        data-action="quick-login"
-                        data-account="reportR"
-                        class="text-left p-3 rounded-xl bg-emerald-50/60 hover:bg-emerald-50 border border-emerald-200 transition cursor-pointer"
-                      >
-                        <div class="flex items-center justify-between">
-                          <span class="text-xs font-bold text-emerald-800">User R · Report Team</span>
-                          <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-white text-emerald-700 border border-emerald-200">Update Status</span>
-                        </div>
-                        <p class="text-[11px] text-slate-600 mt-1">ID: <span class="font-semibold text-slate-800">reportR</span> · PW: <span class="font-semibold text-slate-800">password123</span></p>
-                      </button>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      ${Object.values(ACCOUNTS)
+                        .map(
+                          (acc) => `
+                        <button
+                          type="button"
+                          data-action="quick-login"
+                          data-account="${acc.id}"
+                          class="text-left p-3 rounded-xl bg-[#F9F5EC] hover:bg-[#F3EBD9] border border-[#E5DEC9] transition cursor-pointer"
+                        >
+                          <div class="text-xs font-bold text-[#8B6B2E]">${escapeHtml(acc.name)}</div>
+                          <p class="text-[11px] text-slate-600 mt-1">ID: <span class="font-semibold text-slate-800">${escapeHtml(
+                            acc.id
+                          )}</span></p>
+                          <p class="text-[10px] text-slate-500">PW: ${escapeHtml(acc.password)}</p>
+                        </button>
+                      `
+                        )
+                        .join('')}
                     </div>
                   </div>
                 </div>
@@ -1067,13 +1166,28 @@
       // =========================================================
       // TOP NAVIGATION HEADER
       // =========================================================
+      function getAvailableTabs() {
+        const u = state.user;
+        const unreadCount = state.notifications.filter((n) => !n.read).length;
+        const tabs = [{ id: 'overview', label: 'Overview' }];
+
+        if (u.canEditCases) {
+          tabs.push({ id: 'assign', label: state.editingCaseId ? 'Edit Report' : 'Assign New Report' });
+        }
+        if (u.canSummary) {
+          tabs.push({ id: 'summary', label: 'Summary' });
+        }
+        if (u.canUpdates) {
+          tabs.push({ id: 'updates', label: 'Updates', badge: unreadCount });
+        }
+        if (u.canFinance) {
+          tabs.push({ id: 'finance', label: 'Finance' });
+        }
+        return tabs;
+      }
+
       function renderNavbar(mobile) {
-        const isAdmin = state.user.role === 'ADMIN';
-        const tabs = [
-          { id: 'overview', label: 'Overview' },
-          ...(isAdmin ? [{ id: 'assign', label: state.editingCaseId ? 'Edit Report' : 'Assign New Report' }] : []),
-          { id: 'summary', label: 'Summary' }
-        ];
+        const tabs = getAvailableTabs();
 
         return `
           <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#E5DEC9]">
@@ -1101,12 +1215,19 @@
                       type="button"
                       data-action="switch-tab"
                       data-tab="${t.id}"
-                      class="px-4 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                         state.activeTab === t.id
                           ? 'bg-[#F9F3E6] text-[#8B6B2E] border border-[#C5A059] shadow-2xs'
                           : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
                       }"
-                    >${t.label}</button>
+                    >
+                      <span>${t.label}</span>
+                      ${
+                        t.badge && t.badge > 0
+                          ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-rose-600 text-white">${t.badge}</span>`
+                          : ''
+                      }
+                    </button>
                   `
                     )
                     .join('')}
@@ -1115,14 +1236,10 @@
                   : ''
               }
 
-              <!-- Role Badge & Lock Button -->
+              <!-- Account Name Pill Only + Lock Button -->
               <div class="flex items-center gap-2.5 shrink-0">
-                <span class="hidden sm:inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${
-                  isAdmin
-                    ? 'bg-[#F9F3E6] text-[#8B6B2E] border-[#C5A059]/60'
-                    : 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                }">
-                  ${escapeHtml(state.user.badgeLabel)}
+                <span class="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-bold bg-[#F9F3E6] text-[#8B6B2E] border border-[#C5A059]/60">
+                  ${escapeHtml(state.user.name)}
                 </span>
 
                 <button
@@ -1243,20 +1360,18 @@
               !mobile && state.showDetailsPanel ? 'lg:grid-cols-12' : 'lg:grid-cols-1'
             } gap-5 items-stretch">
               
-              <!-- LEFT OVERVIEW PANEL (No Assign button, No Urgent-only toggle next to District) -->
+              <!-- LEFT OVERVIEW PANEL -->
               <div class="${
                 !mobile && state.showDetailsPanel ? 'lg:col-span-6 xl:col-span-6' : 'col-span-1'
               } bg-white border border-[#E5DEC9] rounded-2xl shadow-xs flex flex-col overflow-hidden">
                 
                 <!-- Overview Header -->
                 <div class="px-5 py-4 border-b border-[#EFE9DC] bg-[#FBF9F5]/70 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div class="flex items-center gap-2">
-                      <h2 class="font-serif-editorial text-xl font-bold text-slate-800">Report Overview</h2>
-                      <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F9F3E6] text-[#8B6B2E] border border-[#E5DEC9]">
-                        ${filteredCases.length}
-                      </span>
-                    </div>
+                  <div class="flex items-center gap-2">
+                    <h2 class="font-serif-editorial text-xl font-bold text-slate-800">Report Overview</h2>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F9F3E6] text-[#8B6B2E] border border-[#E5DEC9]">
+                      ${filteredCases.length}
+                    </span>
                   </div>
 
                   ${
@@ -1282,7 +1397,7 @@
                   }
                 </div>
 
-                <!-- Search & Filters (District A/B/C + Status only) -->
+                <!-- Search & Filters -->
                 <div class="p-4 border-b border-[#EFE9DC] space-y-3 bg-white">
                   <div class="flex flex-wrap items-center gap-2.5">
                     <div class="relative flex-1 min-w-[180px]">
@@ -1351,7 +1466,7 @@
                   </div>
                 </div>
 
-                <!-- Case List (Table on Desktop, Cards on Mobile) -->
+                <!-- Case List -->
                 ${
                   filteredCases.length === 0
                     ? `
@@ -1454,14 +1569,12 @@
                         </div>
                       </td>
 
-                      <!-- Centered Status Badge (Cleanly centered even if wrapped across two rows) -->
                       <td class="py-3.5 px-3 align-middle text-center">
                         <div class="flex items-center justify-center">
                           ${renderStatusBadge(c.status)}
                         </div>
                       </td>
 
-                      <!-- Relative days left / overdue only (No raw deadline dates in overview) -->
                       <td class="py-3.5 px-4 align-middle text-right">
                         <span class="inline-block px-2.5 py-1 rounded-full text-[11px] border ${countdown.badgeClass}">
                           ${escapeHtml(countdown.text)}
@@ -1533,17 +1646,17 @@
       // FULL-LENGTH RIGHT CASE DETAILS PANEL
       // =========================================================
       function renderCaseDetailsFullPanel(item, isMobileSheet) {
-        const isAdmin = state.user.role === 'ADMIN';
+        const canEdit = Boolean(state.user && state.user.canEditCases);
         const countdown = getDeadlineCountdown(item.internalDeadline);
         const currentIdx = STATUS_LIST.indexOf(item.status);
-        const showReviewingToggle = ['Submitted', 'Reviewing', 'Finished'].includes(item.status);
+        const isSubmitted = item.status === 'Submitted';
 
         return `
           <div class="bg-white ${
             isMobileSheet ? '' : 'border border-[#E5DEC9] rounded-2xl shadow-xs h-full'
           } flex flex-col">
             
-            <!-- Top Case Header (Case No, Urgent, District, Report Types, Edit/Delete, Close) -->
+            <!-- Top Case Header -->
             <div class="px-6 py-5 border-b border-[#EFE9DC] bg-[#FBF9F5]/80 flex flex-wrap items-start justify-between gap-4">
               <div>
                 <div class="flex items-center gap-2.5 flex-wrap">
@@ -1573,7 +1686,7 @@
 
               <div class="flex items-center gap-2">
                 ${
-                  isAdmin
+                  canEdit
                     ? `
                   <button
                     type="button"
@@ -1603,7 +1716,7 @@
             <!-- Full-Length Body Content -->
             <div class="p-6 space-y-6 flex-1">
               
-              <!-- Deadlines Row: Countdown badge placed directly under Internal Deadline date -->
+              <!-- Deadlines Row: Countdown badge directly under Internal Deadline date -->
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="p-4 rounded-2xl bg-[#FBF9F5] border border-[#E5DEC9]">
                   <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -1643,9 +1756,9 @@
                     </h4>
                     <p class="text-[11px] text-slate-500 mt-0.5">
                       ${
-                        state.user.role === 'REPORT'
-                          ? 'Click a stage to advance progress (cannot return to Assigned).'
-                          : 'Click any stage below to update workflow milestone.'
+                        canEdit
+                          ? 'Click a stage node to update workflow status.'
+                          : 'View-only workflow status timeline.'
                       }
                     </p>
                   </div>
@@ -1656,16 +1769,12 @@
                 <div class="overflow-x-auto pb-1">
                   <div class="min-w-[460px] grid grid-cols-6 gap-1 relative pt-2">
                     ${STATUS_LIST.map((stage, idx) => {
-                      const isSkipped = stage === 'Reviewing' && !item.reviewingNeeded;
                       const isActive = item.status === stage;
-                      const isCompleted = !isSkipped && idx < currentIdx;
-                      const allowed = canSetStatus(item, stage);
+                      const isCompleted = idx < currentIdx;
                       const styleCfg = STATUS_STYLES[stage];
 
                       let circleClass = 'bg-white text-slate-400 border-slate-300';
-                      if (isSkipped) {
-                        circleClass = 'bg-slate-100 text-slate-400 border-dashed border-slate-300';
-                      } else if (isActive) {
+                      if (isActive) {
                         circleClass = styleCfg.nodeActive;
                       } else if (isCompleted) {
                         circleClass = styleCfg.nodeDone;
@@ -1676,7 +1785,7 @@
                           ${
                             idx < STATUS_LIST.length - 1
                               ? `<div class="hidden sm:block absolute top-4 left-1/2 w-full h-0.5 ${
-                                  idx < currentIdx && !isSkipped ? 'bg-[#C5A059]' : 'bg-[#E5DEC9]'
+                                  idx < currentIdx ? 'bg-[#C5A059]' : 'bg-[#E5DEC9]'
                                 }"></div>`
                               : ''
                           }
@@ -1685,62 +1794,96 @@
                             data-action="set-status"
                             data-id="${item.id}"
                             data-status="${stage}"
-                            ${!allowed ? 'disabled' : ''}
+                            ${!canEdit ? 'disabled' : ''}
                             class="relative z-10 w-8 h-8 rounded-full border-2 flex items-center justify-center text-xs font-bold transition ${circleClass} ${
-                              allowed ? 'cursor-pointer hover:scale-105' : 'cursor-not-allowed opacity-75'
+                              canEdit ? 'cursor-pointer hover:scale-105' : 'cursor-default'
                             }"
                           >
-                            ${
-                              isSkipped
-                                ? '—'
-                                : isCompleted
-                                ? '✓'
-                                : idx + 1
-                            }
+                            ${isCompleted ? '✓' : idx + 1}
                           </button>
                           <span class="mt-2 text-[11px] font-semibold leading-tight ${
-                            isActive
-                              ? 'text-slate-900 font-bold'
-                              : isSkipped
-                              ? 'text-slate-400 line-through'
-                              : 'text-slate-600'
+                            isActive ? 'text-slate-900 font-bold' : 'text-slate-600'
                           }">
                             ${stage}
                           </span>
-                          ${
-                            isSkipped
-                              ? `<span class="text-[9px] text-slate-400">Skipped</span>`
-                              : ''
-                          }
                         </div>
                       `;
                     }).join('')}
                   </div>
                 </div>
 
-                <!-- Conditional "Reviewing needed?" Option once Submitted -->
+                <!-- Post-Submission Quality Gate (When Submitted & Joey is logged in) -->
                 ${
-                  showReviewingToggle
+                  isSubmitted && canEdit
                     ? `
-                  <div class="mt-4 pt-3.5 border-t border-[#E5DEC9] flex items-center justify-between gap-3 bg-white p-3.5 rounded-xl border">
+                  <div class="mt-4 pt-4 border-t border-[#E5DEC9] bg-white p-4 rounded-xl border space-y-3">
                     <div>
-                      <p class="text-xs font-bold text-slate-800">Reviewing needed?</p>
-                      <p class="text-[11px] text-slate-500">
-                        Untick if no reviewing is required to skip directly to <span class="font-semibold text-emerald-700">Finished</span>.
+                      <p class="text-xs font-bold text-slate-800">Post-Submission Check</p>
+                      <p class="text-[11px] text-slate-500 mt-0.5">
+                        After reading the submitted report, choose whether mistakes need fixing or mark as finished.
                       </p>
                     </div>
-                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        data-action="toggle-reviewing"
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        data-action="open-mistake-composer"
+                        class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-300 transition cursor-pointer"
+                      >
+                        Mistakes Found → Send to Reviewing
+                      </button>
+
+                      <button
+                        type="button"
+                        data-action="approve-submitted-finished"
                         data-id="${item.id}"
-                        ${item.reviewingNeeded ? 'checked' : ''}
-                        class="w-4 h-4 accent-[#C5A059] rounded cursor-pointer"
-                      />
-                      <span class="text-xs font-semibold text-slate-700">
-                        ${item.reviewingNeeded ? 'Yes, Reviewing Needed' : 'No, Skip to Finished'}
-                      </span>
-                    </label>
+                        class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 transition cursor-pointer"
+                      >
+                        All OK → Mark as Finished
+                      </button>
+                    </div>
+
+                    ${
+                      state.mistakeComposerOpen
+                        ? `
+                      <div class="pt-3 border-t border-[#EFE9DC] space-y-2.5 animate-fade-in">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-indigo-800">
+                          Mistake Description (Required) <span class="text-rose-600">*</span>
+                        </label>
+                        ${
+                          state.mistakeNoteError
+                            ? `<p class="text-[11px] font-semibold text-rose-600">${escapeHtml(
+                                state.mistakeNoteError
+                              )}</p>`
+                            : ''
+                        }
+                        <textarea
+                          id="mistake-note-textarea"
+                          rows="2"
+                          placeholder="Describe the mistakes found so they can be corrected in Reviewing..."
+                          class="w-full px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-indigo-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-400 focus:bg-white"
+                        >${escapeHtml(state.mistakeNoteInput)}</textarea>
+                        <div class="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            data-action="cancel-mistake-composer"
+                            class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 bg-[#FBF9F5] border border-[#E5DEC9] cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            data-action="confirm-send-reviewing"
+                            data-id="${item.id}"
+                            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer"
+                          >
+                            Confirm & Send to Reviewing
+                          </button>
+                        </div>
+                      </div>
+                    `
+                        : ''
+                    }
                   </div>
                 `
                     : ''
@@ -1762,15 +1905,9 @@
                       : item.remarks
                           .map(
                             (r) => `
-                        <div class="p-3.5 rounded-xl border ${
-                          r.role === 'ADMIN'
-                            ? 'bg-[#F9F5EC]/80 border-[#E5DEC9]'
-                            : 'bg-emerald-50/45 border-emerald-200/80'
-                        }">
+                        <div class="p-3.5 rounded-xl border bg-[#F9F5EC]/80 border-[#E5DEC9]">
                           <div class="flex items-center justify-between gap-2 mb-1">
-                            <span class="text-[11px] font-bold ${
-                              r.role === 'ADMIN' ? 'text-[#8B6B2E]' : 'text-emerald-800'
-                            }">
+                            <span class="text-[11px] font-bold text-[#8B6B2E]">
                               ${escapeHtml(r.author)}
                             </span>
                             <span class="text-[10px] text-slate-400">${escapeHtml(r.timestamp)}</span>
@@ -1783,22 +1920,28 @@
                   }
                 </div>
 
-                <!-- Add Remark Form -->
-                <form id="add-remark-form" class="flex items-center gap-2">
-                  <input
-                    type="text"
-                    id="new-remark-input"
-                    value="${escapeHtml(state.newRemarkText)}"
-                    placeholder="Add a remark as ${escapeHtml(state.user.teamLabel)}..."
-                    class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#C5A059] focus:bg-white"
-                  />
-                  <button
-                    type="submit"
-                    class="px-4 py-2.5 rounded-xl bg-[#C5A059] hover:bg-[#B38E47] text-white text-xs font-semibold transition cursor-pointer shrink-0"
-                  >
-                    Post
-                  </button>
-                </form>
+                <!-- Add Remark Form (Joey only) -->
+                ${
+                  canEdit
+                    ? `
+                  <form id="add-remark-form" class="flex items-center gap-2">
+                    <input
+                      type="text"
+                      id="new-remark-input"
+                      value="${escapeHtml(state.newRemarkText)}"
+                      placeholder="Add a remark as ${escapeHtml(state.user.name)}..."
+                      class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#C5A059] focus:bg-white"
+                    />
+                    <button
+                      type="submit"
+                      class="px-4 py-2.5 rounded-xl bg-[#C5A059] hover:bg-[#B38E47] text-white text-xs font-semibold transition cursor-pointer shrink-0"
+                    >
+                      Post
+                    </button>
+                  </form>
+                `
+                    : ''
+                }
               </div>
             </div>
           </div>
@@ -1806,7 +1949,7 @@
       }
 
       // =========================================================
-      // ASSIGN NEW REPORT VIEW (ADMIN USER A)
+      // ASSIGN NEW REPORT VIEW (JOEY)
       // =========================================================
       function renderAssignView() {
         const isEditing = Boolean(state.editingCaseId);
@@ -1814,7 +1957,7 @@
         return `
           <div class="max-w-3xl mx-auto animate-fade-in">
             <div class="bg-white border border-[#E5DEC9] rounded-2xl shadow-xs overflow-hidden">
-              <!-- Header with NO subtitle as requested -->
+              <!-- Header with NO subtitle -->
               <div class="px-6 py-5 border-b border-[#EFE9DC] bg-[#FBF9F5]/80 flex items-center justify-between">
                 <h2 class="font-serif-editorial text-2xl font-bold text-slate-800">
                   ${isEditing ? 'Edit Assigned Report' : 'Assign New Report'}
@@ -1840,7 +1983,6 @@
                 }
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <!-- Case No. -->
                   <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
                       Case No. <span class="text-rose-600">*</span>
@@ -1854,7 +1996,6 @@
                     />
                   </div>
 
-                  <!-- Corresponding District: A, B, C -->
                   <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
                       Corresponding District <span class="text-rose-600">*</span>
@@ -1880,7 +2021,7 @@
                   </div>
                 </div>
 
-                <!-- Type of Report: Multiple boxes (PT, MT, FMT, RPT, SPT) - min 1 -->
+                <!-- Type of Report: Multiple boxes (PT, MT, FMT, RPT, SPT) -->
                 <div>
                   <div class="flex items-center justify-between mb-2">
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">
@@ -1935,7 +2076,7 @@
                   </label>
                 </div>
 
-                <!-- Deadlines: Internal (Mandatory) & External (Optional) -->
+                <!-- Deadlines -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
@@ -1971,7 +2112,7 @@
                   <textarea
                     id="form-remark"
                     rows="3"
-                    placeholder="Add assignment instructions or notes for the Report Team..."
+                    placeholder="Add assignment notes or instructions..."
                     class="w-full px-4 py-2.5 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#C5A059] focus:bg-white"
                   >${escapeHtml(state.form.remark)}</textarea>
                 </div>
@@ -1989,7 +2130,7 @@
                     type="submit"
                     class="px-6 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#C5A059] hover:bg-[#B38E47] shadow-xs transition cursor-pointer"
                   >
-                    ${isEditing ? 'Save Changes' : 'Assign Report (Default: Assigned)'}
+                    ${isEditing ? 'Save Changes' : 'Assign Report'}
                   </button>
                 </div>
               </form>
@@ -1999,16 +2140,10 @@
       }
 
       // =========================================================
-      // SUMMARY VIEW (MONTHLY SUMMARY + SUBMITTED & FINISHED TRENDS)
+      // SUMMARY VIEW (JOEY & ADMIN)
       // =========================================================
       function renderSummaryView() {
-        // Collect unique YYYY-MM months sorted chronologically
-        const monthSet = new Set(['2026-10', '2026-11', '2026-12']);
-        state.cases.forEach((c) => {
-          if (c.assignedMonth) monthSet.add(c.assignedMonth);
-          if (c.internalDeadline) monthSet.add(c.internalDeadline.slice(0, 7));
-        });
-        const months = Array.from(monthSet).sort();
+        const months = getAllMonths();
 
         const scopedCases =
           state.summaryMonth === 'ALL'
@@ -2028,7 +2163,6 @@
           ['Assigned', 'Progress', 'Pending'].includes(c.status)
         ).length;
 
-        // Build trend series across months
         const monthlySeries = months.map((m) => {
           const inMonth = state.cases.filter(
             (c) => c.assignedMonth === m || (c.internalDeadline && c.internalDeadline.startsWith(m))
@@ -2050,13 +2184,12 @@
 
         return `
           <div class="space-y-6 animate-fade-in">
-            <!-- Monthly Summary Header & Filter -->
             <div class="bg-white border border-[#E5DEC9] rounded-2xl p-6 shadow-xs">
               <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#EFE9DC]">
                 <div>
                   <h2 class="font-serif-editorial text-2xl font-bold text-slate-800">Monthly Summary & Trends</h2>
                   <p class="text-xs text-slate-500 mt-1">
-                    Overview of report throughput, submitted volume, and finished completion trends across months.
+                    Statistics of monthly reports, submitted volume, and finished completion trends across months.
                   </p>
                 </div>
 
@@ -2128,10 +2261,8 @@
               </div>
             </div>
 
-            <!-- Two Trend Charts Side-by-Side: Submitted Trend & Finished Trend -->
+            <!-- Two Trend Charts -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              
-              <!-- Trend of Submitted Throughout the Months -->
               <div class="bg-white border border-[#E5DEC9] rounded-2xl p-6 shadow-xs">
                 <div class="flex items-center justify-between mb-4">
                   <div>
@@ -2144,11 +2275,9 @@
                     Submitted Trend
                   </span>
                 </div>
-
                 ${renderMonthlyBarChart(monthlySeries, 'submitted', maxVal, 'bg-sky-600', 'text-sky-800')}
               </div>
 
-              <!-- Trend of Finished Throughout the Months -->
               <div class="bg-white border border-[#E5DEC9] rounded-2xl p-6 shadow-xs">
                 <div class="flex items-center justify-between mb-4">
                   <div>
@@ -2161,7 +2290,6 @@
                     Finished Trend
                   </span>
                 </div>
-
                 ${renderMonthlyBarChart(monthlySeries, 'finished', maxVal, 'bg-emerald-600', 'text-emerald-800')}
               </div>
             </div>
@@ -2206,26 +2334,306 @@
         `;
       }
 
-      function formatMonthLabel(ym) {
-        const [y, m] = ym.split('-');
-        const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        const idx = parseInt(m, 10) - 1;
-        return `${names[idx] || m} ${y}`;
+      // =========================================================
+      // UPDATES VIEW (JOEY)
+      // =========================================================
+      function renderUpdatesView() {
+        const unreadCount = state.notifications.filter((n) => !n.read).length;
+
+        return `
+          <div class="max-w-4xl mx-auto animate-fade-in">
+            <div class="bg-white border border-[#E5DEC9] rounded-2xl shadow-xs overflow-hidden">
+              <div class="px-6 py-5 border-b border-[#EFE9DC] bg-[#FBF9F5]/80 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                  <h2 class="font-serif-editorial text-2xl font-bold text-slate-800">Updates</h2>
+                  ${
+                    unreadCount > 0
+                      ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">${unreadCount} Unread</span>`
+                      : `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F9F3E6] text-[#8B6B2E] border border-[#E5DEC9]">All Caught Up</span>`
+                  }
+                </div>
+
+                ${
+                  unreadCount > 0
+                    ? `<button
+                        type="button"
+                        data-action="mark-all-read"
+                        class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-[#F9F3E6] text-[#8B6B2E] border border-[#E5DEC9] cursor-pointer"
+                      >Mark All as Read</button>`
+                    : ''
+                }
+              </div>
+
+              <div class="divide-y divide-[#F3EDE2]">
+                ${
+                  state.notifications.length === 0
+                    ? `<div class="p-12 text-center text-xs text-slate-500">No updates yet.</div>`
+                    : state.notifications
+                        .map(
+                          (n) => `
+                        <div
+                          data-action="open-notification"
+                          data-notif-id="${n.id}"
+                          data-case-id="${n.caseId}"
+                          class="p-5 flex items-start justify-between gap-4 transition cursor-pointer ${
+                            !n.read ? 'bg-[#F9F5EC]/90 hover:bg-[#F9F3E6]' : 'bg-white hover:bg-[#FBF9F5]'
+                          }"
+                        >
+                          <div class="flex items-start gap-3">
+                            <span class="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 ${
+                              !n.read ? 'bg-rose-600' : 'bg-slate-300'
+                            }"></span>
+                            <div>
+                              <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-xs font-bold text-slate-800">${escapeHtml(n.title)}</span>
+                                ${
+                                  !n.read
+                                    ? `<span class="px-2 py-0.2 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">New</span>`
+                                    : ''
+                                }
+                              </div>
+                              <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(n.detail)}</p>
+                              <span class="block text-[10px] text-slate-400 mt-1.5">${escapeHtml(n.timestamp)}</span>
+                            </div>
+                          </div>
+
+                          <span class="text-xs font-semibold text-[#8B6B2E] shrink-0">View Case &rarr;</span>
+                        </div>
+                      `
+                        )
+                        .join('')
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // =========================================================
+      // FINANCE VIEW (KEVIN & JOEY) — PT: $100, MT: $150, OTHER: $300
+      // =========================================================
+      function renderFinanceView() {
+        const months = getAllMonths();
+
+        const scopedCases =
+          state.financeMonth === 'ALL'
+            ? getSortedCases(state.cases)
+            : getSortedCases(
+                state.cases.filter(
+                  (c) =>
+                    c.assignedMonth === state.financeMonth ||
+                    (c.internalDeadline && c.internalDeadline.startsWith(state.financeMonth))
+                )
+              );
+
+        let ptCount = 0;
+        let mtCount = 0;
+        let otherCount = 0;
+        let grandTotal = 0;
+
+        scopedCases.forEach((c) => {
+          (c.types || []).forEach((t) => {
+            if (t === 'PT') {
+              ptCount += 1;
+              grandTotal += FEE_RATES.PT;
+            } else if (t === 'MT') {
+              mtCount += 1;
+              grandTotal += FEE_RATES.MT;
+            } else {
+              otherCount += 1;
+              grandTotal += FEE_RATES.OTHER;
+            }
+          });
+        });
+
+        const ptTotal = ptCount * FEE_RATES.PT;
+        const mtTotal = mtCount * FEE_RATES.MT;
+        const otherTotal = otherCount * FEE_RATES.OTHER;
+
+        // Monthly expense trend series
+        const monthlyExpenses = months.map((m) => {
+          const inMonth = state.cases.filter(
+            (c) => c.assignedMonth === m || (c.internalDeadline && c.internalDeadline.startsWith(m))
+          );
+          let sum = 0;
+          inMonth.forEach((c) => {
+            sum += calculateCaseFee(c).total;
+          });
+          return { month: m, label: formatMonthLabel(m), total: sum, count: inMonth.length };
+        });
+
+        const maxExpense = Math.max(100, ...monthlyExpenses.map((m) => m.total));
+
+        return `
+          <div class="space-y-6 animate-fade-in">
+            <!-- Header & Rate Schedule -->
+            <div class="bg-white border border-[#E5DEC9] rounded-2xl p-6 shadow-xs">
+              <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#EFE9DC]">
+                <div>
+                  <h2 class="font-serif-editorial text-2xl font-bold text-slate-800">Monthly Report Expenses</h2>
+                  <p class="text-xs text-slate-500 mt-1">
+                    Rate schedule: <span class="font-semibold text-slate-700">PT = $100</span> ·
+                    <span class="font-semibold text-slate-700">MT = $150</span> ·
+                    <span class="font-semibold text-slate-700">Other Types (FMT, RPT, SPT) = $300</span>
+                  </p>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <label class="text-xs font-semibold text-slate-600">Billing Month:</label>
+                  <select
+                    id="finance-month-select"
+                    class="px-3.5 py-2 rounded-xl bg-[#FBF9F5] border border-[#E5DEC9] text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#C5A059]"
+                  >
+                    <option value="ALL" ${state.financeMonth === 'ALL' ? 'selected' : ''}>All Months</option>
+                    ${months
+                      .map(
+                        (m) =>
+                          `<option value="${m}" ${state.financeMonth === m ? 'selected' : ''}>${formatMonthLabel(
+                            m
+                          )}</option>`
+                      )
+                      .join('')}
+                  </select>
+                </div>
+              </div>
+
+              <!-- Expense Summary Cards -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
+                <div class="p-4 rounded-2xl bg-[#F9F5EC] border border-[#C5A059]/60">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-[#8B6B2E]">Total Expenses</span>
+                  <div class="mt-2 text-3xl font-bold text-slate-800">$${grandTotal.toLocaleString()}</div>
+                  <span class="text-[11px] text-slate-500">${scopedCases.length} cases · ${
+          ptCount + mtCount + otherCount
+        } report items</span>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-[#FBF9F5] border border-[#E5DEC9]">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">PT Reports</span>
+                    <span class="text-[11px] font-semibold text-slate-500">$100 / report</span>
+                  </div>
+                  <div class="mt-2 text-2xl font-bold text-slate-800">$${ptTotal.toLocaleString()}</div>
+                  <span class="text-[11px] text-slate-500">${ptCount} PT ${ptCount === 1 ? 'report' : 'reports'}</span>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-[#FBF9F5] border border-[#E5DEC9]">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">MT Reports</span>
+                    <span class="text-[11px] font-semibold text-slate-500">$150 / report</span>
+                  </div>
+                  <div class="mt-2 text-2xl font-bold text-slate-800">$${mtTotal.toLocaleString()}</div>
+                  <span class="text-[11px] text-slate-500">${mtCount} MT ${mtCount === 1 ? 'report' : 'reports'}</span>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-[#FBF9F5] border border-[#E5DEC9]">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Other Reports</span>
+                    <span class="text-[11px] font-semibold text-slate-500">$300 / report</span>
+                  </div>
+                  <div class="mt-2 text-2xl font-bold text-slate-800">$${otherTotal.toLocaleString()}</div>
+                  <span class="text-[11px] text-slate-500">${otherCount} FMT / RPT / SPT</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Monthly Comparison + Itemized Case Ledger -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <!-- Monthly Expense Bar Overview -->
+              <div class="lg:col-span-5 bg-white border border-[#E5DEC9] rounded-2xl p-6 shadow-xs">
+                <h3 class="font-serif-editorial text-lg font-bold text-slate-800">Monthly Expense Comparison</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Total calculated report expenses by month</p>
+
+                <div class="mt-5 h-48 flex items-end justify-around gap-4 px-4 pt-6 pb-2 bg-[#FBF9F5] rounded-2xl border border-[#E5DEC9]">
+                  ${monthlyExpenses
+                    .map((m) => {
+                      const pct = Math.max(10, Math.round((m.total / maxExpense) * 100));
+                      return `
+                      <div class="flex-1 max-w-[90px] flex flex-col items-center h-full justify-end">
+                        <span class="text-xs font-bold text-[#8B6B2E] mb-1.5">$${m.total.toLocaleString()}</span>
+                        <div
+                          style="height: ${pct}%"
+                          class="w-full rounded-t-xl bg-[#C5A059] transition-all duration-300"
+                        ></div>
+                      </div>
+                    `;
+                    })
+                    .join('')}
+                </div>
+                <div class="flex items-center justify-around gap-4 px-4 mt-2.5">
+                  ${monthlyExpenses
+                    .map(
+                      (m) => `
+                    <div class="flex-1 max-w-[90px] text-center">
+                      <div class="text-xs font-bold text-slate-700">${escapeHtml(m.label)}</div>
+                      <div class="text-[10px] text-slate-400">${m.count} cases</div>
+                    </div>
+                  `
+                    )
+                    .join('')}
+                </div>
+              </div>
+
+              <!-- Itemized Case Expense Table -->
+              <div class="lg:col-span-7 bg-white border border-[#E5DEC9] rounded-2xl shadow-xs overflow-hidden flex flex-col">
+                <div class="px-6 py-4 border-b border-[#EFE9DC] bg-[#FBF9F5]/80 flex items-center justify-between">
+                  <h3 class="font-serif-editorial text-lg font-bold text-slate-800">Itemized Case Expenses</h3>
+                  <span class="text-xs font-semibold text-[#8B6B2E]">${scopedCases.length} cases</span>
+                </div>
+
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr class="border-b border-[#EFE9DC] bg-[#FBF9F5] text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        <th class="py-3 px-4">Case No.</th>
+                        <th class="py-3 px-3">District</th>
+                        <th class="py-3 px-3">Fee Breakdown</th>
+                        <th class="py-3 px-3 text-center">Status</th>
+                        <th class="py-3 px-4 text-right">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#F3EDE2]">
+                      ${scopedCases
+                        .map((c) => {
+                          const feeInfo = calculateCaseFee(c);
+                          return `
+                          <tr class="hover:bg-[#FBF9F5]">
+                            <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(c.caseNo)}</td>
+                            <td class="py-3 px-3 text-slate-600">Dist. ${escapeHtml(c.district)}</td>
+                            <td class="py-3 px-3">
+                              <div class="flex items-center gap-1.5 flex-wrap">
+                                ${feeInfo.breakdown
+                                  .map(
+                                    (b) =>
+                                      `<span class="px-2 py-0.5 rounded bg-[#F9F5EC] text-slate-700 border border-[#E5DEC9] text-[11px] font-semibold">${escapeHtml(
+                                        b.type
+                                      )} ($${b.fee})</span>`
+                                  )
+                                  .join('')}
+                              </div>
+                            </td>
+                            <td class="py-3 px-3 text-center">${renderStatusBadge(c.status)}</td>
+                            <td class="py-3 px-4 text-right font-bold text-slate-800">$${feeInfo.total.toLocaleString()}</td>
+                          </tr>
+                        `;
+                        })
+                        .join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
       }
 
       // =========================================================
       // MOBILE BOTTOM NAVIGATION BAR
       // =========================================================
       function renderMobileBottomNav() {
-        const isAdmin = state.user.role === 'ADMIN';
-        const tabs = [
-          { id: 'overview', label: 'Overview' },
-          ...(isAdmin ? [{ id: 'assign', label: 'Assign' }] : []),
-          { id: 'summary', label: 'Summary' }
-        ];
+        const tabs = getAvailableTabs();
 
         return `
-          <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-[#E5DEC9] px-3 py-2 flex items-center justify-around">
+          <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-[#E5DEC9] px-2 py-2 flex items-center justify-around gap-1">
             ${tabs
               .map(
                 (t) => `
@@ -2233,12 +2641,19 @@
                 type="button"
                 data-action="switch-tab"
                 data-tab="${t.id}"
-                class="flex-1 mx-1 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                class="flex-1 py-2 px-1 rounded-xl text-[11px] font-bold transition cursor-pointer flex items-center justify-center gap-1 ${
                   state.activeTab === t.id
                     ? 'bg-[#F9F3E6] text-[#8B6B2E] border border-[#C5A059]'
                     : 'text-slate-600 hover:bg-[#FBF9F5]'
                 }"
-              >${t.label}</button>
+              >
+                <span>${t.id === 'assign' ? 'Assign' : t.label}</span>
+                ${
+                  t.badge && t.badge > 0
+                    ? `<span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-rose-600 text-white">${t.badge}</span>`
+                    : ''
+                }
+              </button>
             `
               )
               .join('')}
@@ -2260,11 +2675,16 @@
         }
 
         let mainContent = '';
-        if (state.activeTab === 'assign' && state.user.role === 'ADMIN') {
+        if (state.activeTab === 'assign' && state.user.canEditCases) {
           mainContent = renderAssignView();
-        } else if (state.activeTab === 'summary') {
+        } else if (state.activeTab === 'summary' && state.user.canSummary) {
           mainContent = renderSummaryView();
+        } else if (state.activeTab === 'updates' && state.user.canUpdates) {
+          mainContent = renderUpdatesView();
+        } else if (state.activeTab === 'finance' && state.user.canFinance) {
+          mainContent = renderFinanceView();
         } else {
+          state.activeTab = 'overview';
           mainContent = renderOverviewView(mobile);
         }
 
@@ -2290,7 +2710,6 @@
       }
 
       function bindEvents() {
-        // Preview mode switcher
         document.querySelectorAll('[data-action="set-preview"]').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.previewMode = btn.getAttribute('data-mode');
@@ -2298,7 +2717,6 @@
           });
         });
 
-        // Login form
         const loginForm = document.getElementById('login-form');
         if (loginForm) {
           const idInput = document.getElementById('login-id-input');
@@ -2329,12 +2747,10 @@
           });
         });
 
-        // Logout / Lock
         document.querySelectorAll('[data-action="logout"]').forEach((btn) => {
           btn.addEventListener('click', handleLogout);
         });
 
-        // Tab switching
         document.querySelectorAll('[data-action="switch-tab"]').forEach((btn) => {
           btn.addEventListener('click', () => {
             const tab = btn.getAttribute('data-tab');
@@ -2347,7 +2763,6 @@
           });
         });
 
-        // KPI filter toggles
         document.querySelectorAll('[data-action="toggle-kpi"]').forEach((btn) => {
           btn.addEventListener('click', () => {
             const kpi = btn.getAttribute('data-kpi');
@@ -2356,7 +2771,6 @@
           });
         });
 
-        // Toggle View Case Details panel
         document.querySelectorAll('[data-action="toggle-details-panel"]').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.showDetailsPanel = !state.showDetailsPanel;
@@ -2367,11 +2781,11 @@
         document.querySelectorAll('[data-action="close-details-panel"]').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.showDetailsPanel = false;
+            state.mistakeComposerOpen = false;
             render();
           });
         });
 
-        // Overview Search & Filters
         const searchInput = document.getElementById('overview-search-input');
         if (searchInput) {
           searchInput.addEventListener('input', (e) => {
@@ -2410,30 +2824,60 @@
           });
         });
 
-        // Select case row / card
         document.querySelectorAll('[data-action="select-case"]').forEach((el) => {
           el.addEventListener('click', () => {
             state.selectedCaseId = el.getAttribute('data-id');
             state.showDetailsPanel = true;
+            state.mistakeComposerOpen = false;
+            state.mistakeNoteError = '';
             render();
           });
         });
 
-        // Timeline status click
         document.querySelectorAll('[data-action="set-status"]').forEach((btn) => {
           btn.addEventListener('click', () => {
             updateCaseStatus(btn.getAttribute('data-id'), btn.getAttribute('data-status'));
           });
         });
 
-        // Reviewing needed? toggle
-        document.querySelectorAll('[data-action="toggle-reviewing"]').forEach((chk) => {
-          chk.addEventListener('change', (e) => {
-            toggleReviewingNeeded(chk.getAttribute('data-id'), e.target.checked);
+        // Post-submission Mistake Composer & All OK buttons
+        document.querySelectorAll('[data-action="open-mistake-composer"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.mistakeComposerOpen = true;
+            state.mistakeNoteInput = '';
+            state.mistakeNoteError = '';
+            render();
           });
         });
 
-        // Edit & Delete case
+        document.querySelectorAll('[data-action="cancel-mistake-composer"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.mistakeComposerOpen = false;
+            state.mistakeNoteInput = '';
+            state.mistakeNoteError = '';
+            render();
+          });
+        });
+
+        const mistakeTextarea = document.getElementById('mistake-note-textarea');
+        if (mistakeTextarea) {
+          mistakeTextarea.addEventListener('input', (e) => {
+            state.mistakeNoteInput = e.target.value;
+          });
+        }
+
+        document.querySelectorAll('[data-action="confirm-send-reviewing"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            confirmSendToReviewingWithMistake(btn.getAttribute('data-id'));
+          });
+        });
+
+        document.querySelectorAll('[data-action="approve-submitted-finished"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            markSubmittedAsAllOkFinished(btn.getAttribute('data-id'));
+          });
+        });
+
         document.querySelectorAll('[data-action="edit-case"]').forEach((btn) => {
           btn.addEventListener('click', () => {
             startEditCase(btn.getAttribute('data-id'));
@@ -2446,7 +2890,6 @@
           });
         });
 
-        // Add remark form
         const remarkForm = document.getElementById('add-remark-form');
         if (remarkForm) {
           const remarkInput = document.getElementById('new-remark-input');
@@ -2458,7 +2901,7 @@
           remarkForm.addEventListener('submit', addRemarkToSelectedCase);
         }
 
-        // Assign / Edit Form controls
+        // Assign / Edit Form
         const assignForm = document.getElementById('assign-report-form');
         if (assignForm) {
           const caseNoEl = document.getElementById('form-case-no');
@@ -2518,7 +2961,7 @@
           });
         });
 
-        // Summary month selector
+        // Summary & Finance month selectors
         const summarySelect = document.getElementById('summary-month-select');
         if (summarySelect) {
           summarySelect.addEventListener('change', (e) => {
@@ -2526,6 +2969,43 @@
             render();
           });
         }
+
+        const financeSelect = document.getElementById('finance-month-select');
+        if (financeSelect) {
+          financeSelect.addEventListener('change', (e) => {
+            state.financeMonth = e.target.value;
+            render();
+          });
+        }
+
+        // Updates Notifications
+        document.querySelectorAll('[data-action="mark-all-read"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.notifications.forEach((n) => {
+              n.read = true;
+            });
+            saveNotifications();
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="open-notification"]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const notifId = el.getAttribute('data-notif-id');
+            const caseId = el.getAttribute('data-case-id');
+            const notif = state.notifications.find((n) => n.id === notifId);
+            if (notif) {
+              notif.read = true;
+              saveNotifications();
+            }
+            if (caseId && state.cases.some((c) => c.id === caseId)) {
+              state.selectedCaseId = caseId;
+            }
+            state.activeTab = 'overview';
+            state.showDetailsPanel = true;
+            render();
+          });
+        });
       }
 
       window.addEventListener('resize', () => {
