@@ -189,6 +189,7 @@
                 internalDeadline: '2026-12-12',
                 externalDeadline: '2026-12-15',
                 status: 'In Progress',
+                reviewNeeded: true,
                 createdAt: '2026-12-09 09:30',
                 updatedAt: '2026-12-10 14:15',
                 remarks: [
@@ -216,6 +217,7 @@
                 internalDeadline: '2026-12-09',
                 externalDeadline: '2026-12-14',
                 status: 'Reviewing',
+                reviewNeeded: true,
                 createdAt: '2026-12-07 11:20',
                 updatedAt: '2026-12-10 17:45',
                 remarks: [
@@ -243,6 +245,7 @@
                 internalDeadline: '2026-12-18',
                 externalDeadline: '',
                 status: 'Assigned',
+                reviewNeeded: true,
                 createdAt: '2026-12-10 10:05',
                 updatedAt: '2026-12-10 10:05',
                 remarks: [
@@ -263,6 +266,7 @@
                 internalDeadline: '2026-12-10',
                 externalDeadline: '2026-12-12',
                 status: 'Finished',
+                reviewNeeded: true,
                 createdAt: '2026-12-06 08:40',
                 updatedAt: '2026-12-10 16:50',
                 remarks: [
@@ -290,6 +294,7 @@
                 internalDeadline: '2026-12-14',
                 externalDeadline: '',
                 status: 'Submitted',
+                reviewNeeded: true,
                 createdAt: '2026-12-08 15:10',
                 updatedAt: '2026-12-10 11:30',
                 remarks: [
@@ -391,7 +396,8 @@
                     isUrgent: Boolean(c.isUrgent),
                     internalDeadline: c.internalDeadline || '2026-12-15',
                     externalDeadline: c.externalDeadline || '',
-                    status: STATUS_LIST.includes(c.status) ? c.status : 'Assigned'
+                    status: STATUS_LIST.includes(c.status) ? c.status : 'Assigned',
+                    reviewNeeded: typeof c.reviewNeeded === 'boolean' ? c.reviewNeeded : true
                 }));
             } catch (e) {
                 return JSON.parse(JSON.stringify(INITIAL_CASES));
@@ -1527,150 +1533,161 @@
 
         /**
          * Desktop Right-Hand Panel: Full-Length Page of Case Details & Remarks
-         * - Expands naturally with full page length (no cramped height box)
-         * - No progress bar or %
-         * - 6-stage status controls where User R cannot move back to "Assigned" once progressed
+         * - Deadline countdown displayed under Internal Deadline
+         * - Current Report Workflow Status displayed in a 6-stage horizontal Timeline format
+         * - Conditional "Reviewing needed?" option once Submitted (unticking skips Reviewing -> Finished)
          */
         function renderDesktopFullLengthCaseDetails(c, isAdmin) {
             const user = getCurrentUser();
             const stCfg = STATUS_CONFIG[c.status] || STATUS_CONFIG['Assigned'];
             const typesList = Array.isArray(c.reportTypes) ? c.reportTypes : [];
             const delta = getInternalDeadlineDelta(c.internalDeadline, c.status);
+            const currentIdx = STATUS_LIST.indexOf(c.status);
+            const reviewNeeded = c.reviewNeeded !== false;
+            const showReviewOption = ['Submitted', 'Reviewing', 'Finished'].includes(c.status);
 
             return `
                 <div class="bg-white rounded-3xl border ${c.isUrgent ? 'border-[#FECDD3] ring-1 ring-[#9F1239]/15' : 'border-[#E8E2D9]'} shadow-luxury flex-1 flex flex-col animate-fade-in">
-                    <!-- Full-Page Detail Header -->
-                    <div class="p-6 border-b border-[#EFECE6] bg-[#FAF7F2] rounded-t-3xl">
-                        <div class="flex items-start justify-between gap-3">
-                            <div class="space-y-2.5">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="font-mono text-base font-extrabold px-3 py-1 rounded-xl bg-white border border-[#E6E0D6] text-[#1E293B]">${escapeHTML(c.id)}</span>
-                                    <span class="px-3 py-1 rounded-full text-xs font-bold border ${stCfg.badgeBg}">${escapeHTML(c.status)}</span>
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${delta.badgeClass}">
-                                        <i data-lucide="${delta.icon}" class="w-3.5 h-3.5"></i>
-                                        ${escapeHTML(delta.label)}
-                                    </span>
-                                    ${c.isUrgent ? `
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold border bg-[#FFF1F2] text-[#9F1239] border-[#FECDD3]">
-                                            <i data-lucide="flame" class="w-3.5 h-3.5"></i>
-                                            URGENT
-                                        </span>
-                                    ` : ''}
-                                </div>
-
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-extrabold bg-[#F9F5EB] text-[#785C28] border border-[#C5A059]/45">
-                                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#9A7836]"></i>
-                                        District ${escapeHTML(c.district)}
-                                    </span>
-                                    ${typesList.map(t => `
-                                        <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-white text-[#1E293B] border border-[#E6E0D6]">
-                                            ${escapeHTML(t)}
-                                        </span>
-                                    `).join('')}
-                                </div>
-                            </div>
-
-                            ${isAdmin ? `
-                                <div class="flex items-center gap-2 shrink-0">
-                                    <button
-                                        onclick="openEditAssignmentModal('${escapeHTML(c.id)}')"
-                                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-[#F9F5EB] text-[#1E293B] hover:text-[#785C28] border border-[#E6E0D6] hover:border-[#C5A059] text-xs font-bold transition cursor-pointer"
-                                    >
-                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                                        <span>Edit Case</span>
-                                    </button>
-                                    <button
-                                        onclick="openDeleteCaseModal('${escapeHTML(c.id)}')"
-                                        class="p-2 rounded-xl bg-white hover:bg-[#FFF1F2] text-[#78716C] hover:text-[#9F1239] border border-[#E6E0D6] hover:border-[#FECDD3] transition cursor-pointer"
-                                        title="Delete Case"
-                                    >
-                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                    </button>
-                                </div>
-                            ` : ''}
-                        </div>
-                    </div>
-
-                    <!-- Full-Length Detail Body -->
-                    <div class="p-6 space-y-6 flex-1">
-                        <!-- Metadata & Deadlines Grid -->
-                        <div class="grid grid-cols-3 gap-4 bg-[#FAF7F2] p-4 rounded-2xl border border-[#E6E0D6] text-xs tabular-nums">
-                            <div>
-                                <span class="text-[10px] font-bold uppercase tracking-wider text-[#78716C] block">Internal Deadline</span>
-                                <span class="font-mono font-extrabold text-[#1E293B] mt-1 flex items-center gap-1.5">
-                                    <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-[#9A7836]"></i>
-                                    ${escapeHTML(c.internalDeadline || 'N/A')}
-                                </span>
-                            </div>
-                            <div class="border-l border-[#E6E0D6] pl-4">
-                                <span class="text-[10px] font-bold uppercase tracking-wider text-[#78716C] block">External Deadline</span>
-                                <span class="font-mono font-bold ${c.externalDeadline ? 'text-[#1E293B]' : 'text-[#A8A29E]'} mt-1 flex items-center gap-1.5">
-                                    <i data-lucide="calendar" class="w-3.5 h-3.5 ${c.externalDeadline ? 'text-amber-600' : 'text-[#D6D3D1]'}"></i>
-                                    ${c.externalDeadline ? escapeHTML(c.externalDeadline) : 'None'}
-                                </span>
-                            </div>
-                            <div class="border-l border-[#E6E0D6] pl-4">
-                                <span class="text-[10px] font-bold uppercase tracking-wider text-[#78716C] block">Last Updated</span>
-                                <span class="font-mono font-semibold text-[#44403C] mt-1 block">
-                                    ${escapeHTML(c.updatedAt)}
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- 6-Stage Status Control Section -->
-                        <div class="bg-[#FAF7F2] p-4 rounded-2xl border border-[#E6E0D6]">
-                            <div class="flex items-center justify-between mb-3">
+                        <!-- 6-Stage Horizontal Workflow Timeline -->
+                        <div class="bg-[#FAF7F2] p-5 rounded-2xl border border-[#E6E0D6]">
+                            <div class="flex items-center justify-between mb-4">
                                 <label class="text-xs font-extrabold uppercase tracking-wider ${isAdmin ? 'text-[#785C28]' : 'text-emerald-800'}">
-                                    ${isAdmin ? 'Current Report Workflow Status' : 'Update Report Status (User R Progression)'}
+                                    Current Report Workflow Status
                                 </label>
                                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${stCfg.badgeBg}">
                                     ${escapeHTML(c.status)}
                                 </span>
                             </div>
 
-                            ${!isAdmin ? `
-                                <div class="grid grid-cols-3 gap-2">
-                                    ${STATUS_LIST.map(st => {
-                                        const active = c.status === st;
-                                        // User R cannot revert back to 'Assigned' once progressed past it
-                                        const isLockedAssigned = st === 'Assigned' && c.status !== 'Assigned';
-                                        const sc = STATUS_CONFIG[st];
+                            <!-- Horizontal Timeline Stepper -->
+                            <div class="relative pt-1 pb-2">
+                                <div class="grid grid-cols-6 gap-1 relative">
+                                    ${STATUS_LIST.map((st, idx) => {
+                                        const isReviewStage = st === 'Reviewing';
+                                        const isSkippedReview = isReviewStage && !reviewNeeded;
+                                        const isCompleted = idx < currentIdx && !isSkippedReview;
+                                        const isCurrent = idx === currentIdx;
+                                        const isLockedAssigned = !isAdmin && st === 'Assigned' && c.status !== 'Assigned';
+                                        const canClick = !isAdmin && !isLockedAssigned && !isCurrent && !isSkippedReview;
 
-                                        if (isLockedAssigned) {
-                                            return `
-                                                <button
-                                                    type="button"
-                                                    disabled
-                                                    title="Assigned is locked once case progression begins"
-                                                    class="py-2.5 px-3 rounded-xl text-xs font-semibold border border-[#E6E0D6] bg-[#F3F0EA] text-[#A8A29E] flex items-center justify-between cursor-not-allowed"
-                                                >
-                                                    <span>${st}</span>
-                                                    <i data-lucide="lock" class="w-3 h-3"></i>
-                                                </button>
-                                            `;
+                                        // Connector line to previous stage
+                                        const leftLineClass = idx === 0
+                                            ? 'hidden'
+                                            : (idx <= currentIdx
+                                                ? (isAdmin ? 'bg-[#C5A059]' : 'bg-emerald-500')
+                                                : 'bg-[#E6E0D6]');
+
+                                        // Connector line to next stage
+                                        const rightLineClass = idx === STATUS_LIST.length - 1
+                                            ? 'hidden'
+                                            : (idx < currentIdx
+                                                ? (isAdmin ? 'bg-[#C5A059]' : 'bg-emerald-500')
+                                                : 'bg-[#E6E0D6]');
+
+                                        // Milestone circle appearance
+                                        let nodeClasses = 'bg-white border-2 border-[#D6CFC2] text-[#A8A29E]';
+                                        let nodeInner = `<span class="text-[10px] font-bold tabular-nums">${idx + 1}</span>`;
+
+                                        if (isSkippedReview) {
+                                            nodeClasses = 'bg-slate-100 border-2 border-dashed border-slate-300 text-slate-400';
+                                            nodeInner = '<i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>';
+                                        } else if (isCompleted) {
+                                            nodeClasses = isAdmin
+                                                ? 'bg-[#F9F5EB] border-2 border-[#C5A059] text-[#785C28]'
+                                                : 'bg-emerald-50 border-2 border-emerald-500 text-emerald-700';
+                                            nodeInner = '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[2.5]"></i>';
+                                        } else if (isCurrent) {
+                                            nodeClasses = isAdmin
+                                                ? 'bg-[#E5C787] border-2 border-[#9A7836] text-[#1E293B] ring-4 ring-[#C5A059]/20 shadow-2xs'
+                                                : 'bg-emerald-600 border-2 border-emerald-700 text-white ring-4 ring-emerald-500/20 shadow-2xs';
+                                            nodeInner = '<span class="w-2 h-2 rounded-full bg-current"></span>';
+                                        } else if (isLockedAssigned) {
+                                            nodeClasses = 'bg-[#F3F0EA] border-2 border-[#E6E0D6] text-[#A8A29E]';
+                                            nodeInner = '<i data-lucide="lock" class="w-3 h-3"></i>';
+                                        }
+
+                                        // Label styling
+                                        let labelClasses = 'text-[#78716C] font-semibold';
+                                        if (isSkippedReview) {
+                                            labelClasses = 'text-slate-400 line-through font-medium';
+                                        } else if (isCurrent) {
+                                            labelClasses = isAdmin ? 'text-[#785C28] font-extrabold' : 'text-emerald-800 font-extrabold';
+                                        } else if (isCompleted) {
+                                            labelClasses = 'text-[#1E293B] font-bold';
+                                        } else if (isLockedAssigned) {
+                                            labelClasses = 'text-[#A8A29E] font-medium';
                                         }
 
                                         return `
-                                            <button
-                                                type="button"
-                                                onclick="quickUpdateStatus('${escapeHTML(c.id)}', '${st}')"
-                                                class="py-2.5 px-3 rounded-xl text-xs font-bold border text-left flex items-center justify-between transition cursor-pointer ${active ? sc.pillActive + ' shadow-2xs' : 'bg-white text-[#44403C] border-[#E6E0D6] hover:bg-emerald-50/70'}"
-                                            >
-                                                <span>${st}</span>
-                                                ${active ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
-                                            </button>
+                                            <div class="flex flex-col items-center text-center relative group">
+                                                <!-- Left & Right Horizontal Connectors -->
+                                                <div class="absolute top-4 left-0 right-1/2 h-0.5 ${leftLineClass} z-0"></div>
+                                                <div class="absolute top-4 left-1/2 right-0 h-0.5 ${rightLineClass} z-0"></div>
+
+                                                <!-- Milestone Node Button -->
+                                                <button
+                                                    type="button"
+                                                    ${canClick ? `onclick="quickUpdateStatus('${escapeHTML(c.id)}', '${st}')"` : 'disabled'}
+                                                    title="${isSkippedReview ? 'Reviewing skipped' : (isLockedAssigned ? 'Assigned is locked once progressed' : (canClick ? `Set status to ${st}` : st))}"
+                                                    class="relative z-10 w-8 h-8 rounded-full flex items-center justify-center transition ${nodeClasses} ${canClick ? 'cursor-pointer hover:scale-110' : 'cursor-default'}"
+                                                >
+                                                    ${nodeInner}
+                                                </button>
+
+                                                <!-- Stage Label -->
+                                                <span
+                                                    ${canClick ? `onclick="quickUpdateStatus('${escapeHTML(c.id)}', '${st}')"` : ''}
+                                                    class="mt-2 text-[11px] leading-tight px-0.5 ${labelClasses} ${canClick ? 'cursor-pointer group-hover:underline' : ''}"
+                                                >
+                                                    ${st}
+                                                </span>
+                                                ${isSkippedReview ? `
+                                                    <span class="mt-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-400">Skipped</span>
+                                                ` : ''}
+                                            </div>
                                         `;
                                     }).join('')}
                                 </div>
-                                <p class="text-[11px] text-[#78716C] mt-2.5">
-                                    Note: Once a case progresses beyond <strong>Assigned</strong>, it cannot be moved back to Assigned.
-                                </p>
-                            ` : `
-                                <p class="text-xs text-[#57534E] leading-relaxed">
-                                    Cases start as <strong>Assigned</strong> by default. Report Team (User R) advances cases through <em>In Progress → Pending → Submitted → Reviewing → Finished</em>.
-                                </p>
-                            `}
+                            </div>
+
+                            <!-- Conditional Reviewing Toggle Once Case Reaches Submitted -->
+                            ${showReviewOption ? `
+                                <div class="mt-3.5 pt-3 border-t border-[#E6E0D6]">
+                                    <label class="flex items-center justify-between gap-3 p-3 rounded-xl border ${reviewNeeded ? 'bg-white border-[#E6E0D6]' : 'bg-emerald-50/70 border-emerald-200'} ${!isAdmin ? 'cursor-pointer hover:border-emerald-400' : 'cursor-pointer hover:border-[#C5A059]'} transition select-none">
+                                        <div class="flex items-center gap-2.5">
+                                            <div class="w-8 h-8 rounded-lg ${reviewNeeded ? 'bg-violet-50 text-violet-700 border border-violet-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-300'} flex items-center justify-center shrink-0">
+                                                <i data-lucide="${reviewNeeded ? 'file-search' : 'fast-forward'}" class="w-4 h-4"></i>
+                                            </div>
+                                            <div>
+                                                <span class="block text-xs font-extrabold text-[#1E293B]">Reviewing needed?</span>
+                                                <span class="block text-[11px] text-[#78716C]">
+                                                    ${reviewNeeded
+                                                        ? 'Checked: Case goes through Reviewing before Finished.'
+                                                        : 'Unticked: Reviewing skipped — case advances directly to Finished.'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md ${reviewNeeded ? 'bg-violet-50 text-violet-800 border border-violet-200' : 'bg-emerald-100 text-emerald-900 border border-emerald-300'}">
+                                                ${reviewNeeded ? 'Yes' : 'No (Skip)'}
+                                            </span>
+                                            <input
+                                                type="checkbox"
+                                                ${reviewNeeded ? 'checked' : ''}
+                                                onchange="toggleReviewNeeded('${escapeHTML(c.id)}', this.checked, false)"
+                                                class="w-5 h-5 rounded-md accent-emerald-600 cursor-pointer"
+                                            />
+                                        </div>
+                                    </label>
+                                </div>
+                            ` : ''}
+
+                            <p class="text-[11px] text-[#78716C] mt-3 pt-2.5 border-t border-[#E6E0D6] flex items-center gap-1.5">
+                                <i data-lucide="info" class="w-3.5 h-3.5 ${isAdmin ? 'text-[#9A7836]' : 'text-emerald-700'} shrink-0"></i>
+                                ${!isAdmin
+                                    ? 'Click any active milestone node on the timeline above to update progress. Assigned cannot be re-selected once progressed.'
+                                    : 'Timeline reflects live Report Team (User R) stage progression from Assigned through Finished.'}
+                            </p>
                         </div>
 
                         <!-- Full Remarks & Communication Log -->
@@ -1774,18 +1791,19 @@
 
                     <!-- Quick Status Updater for User R (Report Team) directly on card -->
                     ${!isAdmin ? `
-                        <div class="pt-1">
-                            <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-800 mb-1.5">Update Status (User R)</p>
+                        <div class="pt-1 space-y-2">
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Update Status (User R)</p>
                             <div class="grid grid-cols-3 gap-1.5">
                                 ${STATUS_LIST.map(st => {
                                     const active = c.status === st;
                                     const isLockedAssigned = st === 'Assigned' && c.status !== 'Assigned';
+                                    const isSkippedReview = st === 'Reviewing' && c.reviewNeeded === false;
                                     const sc = STATUS_CONFIG[st];
-                                    if (isLockedAssigned) {
+                                    if (isLockedAssigned || isSkippedReview) {
                                         return `
                                             <button
                                                 disabled
-                                                class="py-1.5 px-1.5 rounded-xl text-[10px] font-semibold border border-[#E6E0D6] bg-[#F3F0EA] text-[#A8A29E] text-center cursor-not-allowed"
+                                                class="py-1.5 px-1.5 rounded-xl text-[10px] font-semibold border border-[#E6E0D6] bg-[#F3F0EA] text-[#A8A29E] text-center cursor-not-allowed ${isSkippedReview ? 'line-through' : ''}"
                                             >
                                                 ${st}
                                             </button>
@@ -1801,6 +1819,23 @@
                                     `;
                                 }).join('')}
                             </div>
+
+                            ${['Submitted', 'Reviewing', 'Finished'].includes(c.status) ? `
+                                <label class="flex items-center justify-between px-3 py-2 rounded-xl border ${c.reviewNeeded !== false ? 'bg-[#FAF7F2] border-[#E6E0D6]' : 'bg-emerald-50/80 border-emerald-200'} cursor-pointer select-none">
+                                    <span class="text-[11px] font-bold text-[#1E293B]">
+                                        Reviewing needed?
+                                        <span class="block text-[10px] font-normal text-[#78716C]">
+                                            ${c.reviewNeeded !== false ? 'Checked: normal Reviewing step' : 'Unticked: skip directly to Finished'}
+                                        </span>
+                                    </span>
+                                    <input
+                                        type="checkbox"
+                                        ${c.reviewNeeded !== false ? 'checked' : ''}
+                                        onchange="toggleReviewNeeded('${escapeHTML(c.id)}', this.checked, false)"
+                                        class="w-4 h-4 rounded accent-emerald-600 cursor-pointer"
+                                    />
+                                </label>
+                            ` : ''}
                         </div>
                     ` : ''}
 
@@ -2155,6 +2190,7 @@
                 internalDeadline,
                 externalDeadline,
                 status: 'Assigned', // Defaulted to Assigned
+                reviewNeeded: true,
                 createdAt: nowFull,
                 updatedAt: nowFull,
                 remarks: [
@@ -2299,6 +2335,8 @@
             const stCfg = STATUS_CONFIG[c.status] || STATUS_CONFIG['Assigned'];
             const typesList = Array.isArray(c.reportTypes) ? c.reportTypes : [];
             const delta = getInternalDeadlineDelta(c.internalDeadline, c.status);
+            const reviewNeeded = c.reviewNeeded !== false;
+            const showReviewOption = ['Submitted', 'Reviewing', 'Finished'].includes(c.status);
 
             const modalRoot = document.getElementById('modal-root');
             modalRoot.innerHTML = `
@@ -2358,7 +2396,7 @@
                             </div>
 
                             <!-- Status Control Section (No Progress Bar or %) -->
-                            <div class="bg-[#FAF7F2] p-3.5 rounded-2xl border border-[#E6E0D6]">
+                            <div class="bg-[#FAF7F2] p-3.5 rounded-2xl border border-[#E6E0D6] space-y-3">
                                 ${!isAdmin ? `
                                     <div>
                                         <label class="block text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-2">
@@ -2368,16 +2406,17 @@
                                             ${STATUS_LIST.map(st => {
                                                 const active = c.status === st;
                                                 const isLockedAssigned = st === 'Assigned' && c.status !== 'Assigned';
+                                                const isSkippedReview = st === 'Reviewing' && !reviewNeeded;
                                                 const sc = STATUS_CONFIG[st];
-                                                if (isLockedAssigned) {
+                                                if (isLockedAssigned || isSkippedReview) {
                                                     return `
                                                         <button
                                                             type="button"
                                                             disabled
                                                             class="py-2 px-3 rounded-xl text-xs font-semibold border border-[#E6E0D6] bg-[#F3F0EA] text-[#A8A29E] text-left flex items-center justify-between cursor-not-allowed"
                                                         >
-                                                            <span>${st}</span>
-                                                            <i data-lucide="lock" class="w-3 h-3"></i>
+                                                            <span class="${isSkippedReview ? 'line-through' : ''}">${st}</span>
+                                                            <i data-lucide="${isSkippedReview ? 'skip-forward' : 'lock'}" class="w-3 h-3"></i>
                                                         </button>
                                                     `;
                                                 }
@@ -2400,6 +2439,23 @@
                                         Status stages are updated by Report Team (User R). You can edit assignment details or add Admin remarks below.
                                     </p>
                                 `}
+
+                                ${showReviewOption ? `
+                                    <label class="flex items-center justify-between gap-2.5 p-3 rounded-xl border ${reviewNeeded ? 'bg-white border-[#E6E0D6]' : 'bg-emerald-50/75 border-emerald-200'} cursor-pointer select-none">
+                                        <div>
+                                            <span class="block text-xs font-extrabold text-[#1E293B]">Reviewing needed?</span>
+                                            <span class="block text-[10px] text-[#78716C]">
+                                                ${reviewNeeded ? 'Checked: goes through Reviewing' : 'Unticked: skips Reviewing → Finished'}
+                                            </span>
+                                        </div>
+                                        <input
+                                            type="checkbox"
+                                            ${reviewNeeded ? 'checked' : ''}
+                                            onchange="toggleReviewNeeded('${escapeHTML(c.id)}', this.checked, true)"
+                                            class="w-5 h-5 rounded-md accent-emerald-600 cursor-pointer"
+                                        />
+                                    </label>
+                                ` : ''}
                             </div>
 
                             <!-- Remarks History Timeline -->
@@ -2514,12 +2570,79 @@
                 return;
             }
 
+            // If user selects Reviewing while reviewNeeded was false, re-enable reviewNeeded
+            if (newStatus === 'Reviewing' && cases[idx].reviewNeeded === false) {
+                cases[idx].reviewNeeded = true;
+            }
+
             cases[idx].status = newStatus;
             cases[idx].updatedAt = formatFullTimestamp();
             saveCases(cases);
             const typesLabel = (cases[idx].reportTypes || []).join(', ');
             logActivity(`Updated status to ${newStatus}`, caseId, `${typesLabel} (District ${cases[idx].district})`);
             showToast(`${caseId} marked as ${newStatus}`, 'success');
+        }
+
+        function toggleReviewNeeded(caseId, isNeeded, fromModal = false) {
+            const user = getCurrentUser();
+            if (!user) return;
+
+            const cases = getCases();
+            const idx = cases.findIndex(c => c.id === caseId);
+            if (idx === -1) return;
+
+            const c = cases[idx];
+            c.reviewNeeded = Boolean(isNeeded);
+            c.updatedAt = formatFullTimestamp();
+
+            const nowShort = formatShortTimestamp();
+            let toastMsg = '';
+            let activitySummary = '';
+
+            if (!c.reviewNeeded) {
+                // Unticked: skip Reviewing and advance directly to Finished if at Submitted or Reviewing
+                if (c.status === 'Submitted' || c.status === 'Reviewing') {
+                    c.status = 'Finished';
+                    c.remarks.push({
+                        id: 'REM-' + Date.now(),
+                        authorRole: user.key,
+                        tag: user.remarkTag,
+                        text: 'Reviewing marked as not needed — skipped Reviewing and completed case directly to Finished.',
+                        timestamp: nowShort
+                    });
+                    toastMsg = `${caseId}: Reviewing skipped — moved directly to Finished.`;
+                    activitySummary = 'Reviewing not needed; skipped directly to Finished';
+                } else {
+                    toastMsg = `${caseId}: Reviewing marked as not needed.`;
+                    activitySummary = 'Reviewing marked as not needed';
+                }
+            } else {
+                // Re-ticked: if it was Finished via skip, move into Reviewing so it goes through review
+                if (c.status === 'Finished') {
+                    c.status = 'Reviewing';
+                    c.remarks.push({
+                        id: 'REM-' + Date.now(),
+                        authorRole: user.key,
+                        tag: user.remarkTag,
+                        text: 'Reviewing marked as needed — moved case to Reviewing stage.',
+                        timestamp: nowShort
+                    });
+                    toastMsg = `${caseId}: Reviewing enabled — moved to Reviewing.`;
+                    activitySummary = 'Reviewing enabled; moved to Reviewing';
+                } else {
+                    toastMsg = `${caseId}: Reviewing required before Finished.`;
+                    activitySummary = 'Reviewing marked as needed';
+                }
+            }
+
+            saveCases(cases);
+            logActivity('Updated Reviewing requirement', caseId, activitySummary);
+            showToast(toastMsg, user.key === 'USER_A' ? 'champagne' : 'success');
+
+            renderAuthenticatedWorkspace();
+            if (fromModal) {
+                openCaseDetailSheet(caseId);
+            }
         }
 
         // User A Edit Assignment Modal
